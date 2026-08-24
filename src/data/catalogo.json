@@ -1,0 +1,60 @@
+{
+  "categorias": [
+    {
+      "nome": "Web Browsers",
+      "cor": "#2563eb",
+      "apps": [
+        { "id": "chrome", "nome": "Google Chrome", "descricao": "Navegador rápido e popular", "winget_id": "Google.Chrome", "choco_id": "googlechrome" },
+        { "id": "firefox", "nome": "Mozilla Firefox", "descricao": "Navegador open source", "winget_id": "Mozilla.Firefox", "choco_id": "firefox" },
+        { "id": "brave", "nome": "Brave", "descricao": "Navegador focado em privacidade", "winget_id": "BraveSoftware.BraveBrowser", "choco_id": "brave" },
+        { "id": "opera", "nome": "Opera", "descricao": "Navegador com VPN embutida", "winget_id": "Opera.Opera", "choco_id": "opera" },
+        { "id": "vivaldi", "nome": "Vivaldi", "descricao": "Navegador altamente customizável", "winget_id": "VivaldiTechnologies.Vivaldi", "choco_id": "vivaldi" }
+      ]
+    },
+    {
+      "nome": "Developer Tools",
+      "cor": "#16a34a",
+      "apps": [
+        { "id": "vscode", "nome": "Visual Studio Code", "descricao": "Editor de código da Microsoft", "winget_id": "Microsoft.VisualStudioCode", "choco_id": "vscode" },
+        { "id": "git", "nome": "Git", "descricao": "Controle de versão distribuído", "winget_id": "Git.Git", "choco_id": "git" },
+        { "id": "nodejs", "nome": "Node.js LTS", "descricao": "Runtime JavaScript", "winget_id": "OpenJS.NodeJS.LTS", "choco_id": "nodejs-lts" },
+        { "id": "python", "nome": "Python 3", "descricao": "Linguagem de programação", "winget_id": "Python.Python.3.12", "choco_id": "python312" },
+        { "id": "docker", "nome": "Docker Desktop", "descricao": "Contêineres para desenvolvimento", "winget_id": "Docker.DockerDesktop", "choco_id": "docker-desktop" },
+        { "id": "windowsterminal", "nome": "Windows Terminal", "descricao": "Terminal moderno da Microsoft", "winget_id": "Microsoft.WindowsTerminal", "choco_id": "microsoft-windows-terminal" }
+      ]
+    },
+    {
+      "nome": "Media",
+      "cor": "#dc2626",
+      "apps": [
+        { "id": "vlc", "nome": "VLC Media Player", "descricao": "Player de mídia universal", "winget_id": "VideoLAN.VLC", "choco_id": "vlc" },
+        { "id": "spotify", "nome": "Spotify", "descricao": "Streaming de música", "winget_id": "Spotify.Spotify", "choco_id": "spotify" },
+        { "id": "obs", "nome": "OBS Studio", "descricao": "Gravação e transmissão de vídeo", "winget_id": "OBSProject.OBSStudio", "choco_id": "obs-studio" },
+        { "id": "audacity", "nome": "Audacity", "descricao": "Editor de áudio", "winget_id": "Audacity.Audacity", "choco_id": "audacity" },
+        { "id": "handbrake", "nome": "HandBrake", "descricao": "Conversor de vídeo", "winget_id": "HandBrake.HandBrake", "choco_id": "handbrake" }
+      ]
+    },
+    {
+      "nome": "Communication",
+      "cor": "#9333ea",
+      "apps": [
+        { "id": "discord", "nome": "Discord", "descricao": "Chat de voz e texto para comunidades", "winget_id": "Discord.Discord", "choco_id": "discord" },
+        { "id": "zoom", "nome": "Zoom", "descricao": "Videoconferência", "winget_id": "Zoom.Zoom", "choco_id": "zoom" },
+        { "id": "slack", "nome": "Slack", "descricao": "Comunicação para equipes", "winget_id": "SlackTechnologies.Slack", "choco_id": "slack" },
+        { "id": "teams", "nome": "Microsoft Teams", "descricao": "Chat e reuniões da Microsoft", "winget_id": "Microsoft.Teams", "choco_id": "microsoft-teams" },
+        { "id": "skype", "nome": "Skype", "descricao": "Chamadas de voz e vídeo", "winget_id": "Microsoft.Skype", "choco_id": "skype" }
+      ]
+    },
+    {
+      "nome": "Utilities",
+      "cor": "#ea580c",
+      "apps": [
+        { "id": "7zip", "nome": "7-Zip", "descricao": "Compactador de arquivos", "winget_id": "7zip.7zip", "choco_id": "7zip" },
+        { "id": "winrar", "nome": "WinRAR", "descricao": "Compactador de arquivos", "winget_id": "RARLab.WinRAR", "choco_id": "winrar" },
+        { "id": "notepadpp", "nome": "Notepad++", "descricao": "Editor de texto leve", "winget_id": "Notepad++.Notepad++", "choco_id": "notepadplusplus" },
+        { "id": "powertoys", "nome": "PowerToys", "descricao": "Utilitários de produtividade da Microsoft", "winget_id": "Microsoft.PowerToys", "choco_id": "powertoys" },
+        { "id": "everything", "nome": "Everything", "descricao": "Busca instantânea de arquivos", "winget_id": "voidtools.Everything", "choco_id": "everything" }
+      ]
+    }
+  ]
+}
