@@ -1,6 +1,6 @@
-# Bulk Installer
+# Dex WinKit
 
-Instalador em massa estilo Ninite: selecione os apps desejados numa grid por categorias
+Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite: selecione os apps desejados numa grid por categorias
 e instale tudo de uma vez, sempre na versão mais recente, via `winget` (com fallback para
 Chocolatey). Nenhum instalador de terceiros é hospedado ou redistribuído — tudo é buscado
 diretamente da fonte oficial no momento da instalação.
@@ -54,11 +54,8 @@ src-tauri/
 
 ## Roadmap
 
-Fase 1 (atual): seleção + instalação direta ponta a ponta.
-Fase 2: catálogo completo gerado a partir do microsoft/winget-pkgs.
-Fase 3: gerador de executável standalone com perfil de apps embutido.
-Fase 4: assinatura de código, perfis salvos localmente.
-Fase 5: compartilhamento de perfis via link.
+Em andamento: instalação de apps (feito), ajustes do Windows que o usuário liga e
+desliga (próximo), detecção de drivers faltando (depois).
 
 ## Recomendado
 

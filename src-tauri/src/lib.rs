@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use tauri::Emitter;
+use std::time::Duration;
 use tokio::process::Command;
 
 #[cfg(target_os = "windows")]
@@ -68,40 +69,59 @@ async fn choco_available() -> bool {
         .unwrap_or(false)
 }
 
-async fn run_winget_install(winget_id: &str) -> Result<(), String> {
-    let output = hidden_command("winget")
-        .args([
-            "install",
-            "--id",
-            winget_id,
-            "-e",
-            "--silent",
-            "--accept-package-agreements",
-            "--accept-source-agreements",
-            "--disable-interactivity",
-            "--source",
-            "winget",
-        ])
-        .output()
+/// Códigos de saída do winget que significam "já está instalado / nada a fazer".
+const WINGET_ALREADY_INSTALLED: [i32; 2] = [0x8A15_002Bu32 as i32, 0x8A15_0061u32 as i32];
+
+/// Tempo máximo por aplicativo, para um instalador travado não prender a fila.
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+
+enum Outcome {
+    Installed,
+    AlreadyInstalled,
+}
+
+async fn run_winget_install(winget_id: &str) -> Result<Outcome, String> {
+    let mut cmd = hidden_command("winget");
+    cmd.args([
+        "install",
+        "--id",
+        winget_id,
+        "-e",
+        "--silent",
+        "--accept-package-agreements",
+        "--accept-source-agreements",
+        "--disable-interactivity",
+        "--source",
+        "winget",
+    ]);
+    let output = tokio::time::timeout(INSTALL_TIMEOUT, cmd.output())
         .await
+        .map_err(|_| "tempo limite de 30 minutos excedido".to_string())?
         .map_err(|e| e.to_string())?;
 
     if output.status.success() {
-        Ok(())
-    } else {
-        let mut detail = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        if detail.is_empty() {
-            detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        }
-        Err(detail)
+        return Ok(Outcome::Installed);
     }
+    if output
+        .status
+        .code()
+        .is_some_and(|c| WINGET_ALREADY_INSTALLED.contains(&c))
+    {
+        return Ok(Outcome::AlreadyInstalled);
+    }
+    let mut detail = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if detail.is_empty() {
+        detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    }
+    Err(detail)
 }
 
 async fn run_choco_install(choco_id: &str) -> Result<(), String> {
-    let output = hidden_command("choco")
-        .args(["install", choco_id, "-y", "--no-progress"])
-        .output()
+    let mut cmd = hidden_command("choco");
+    cmd.args(["install", choco_id, "-y", "--no-progress"]);
+    let output = tokio::time::timeout(INSTALL_TIMEOUT, cmd.output())
         .await
+        .map_err(|_| "tempo limite de 30 minutos excedido".to_string())?
         .map_err(|e| e.to_string())?;
 
     if output.status.success() {
@@ -138,14 +158,20 @@ async fn install_apps(app: tauri::AppHandle, apps: Vec<AppToInstall>) -> Result<
         );
 
         match run_winget_install(&item.winget_id).await {
-            Ok(()) => {
+            Ok(outcome) => {
+                let (status, message) = match outcome {
+                    Outcome::Installed => (InstallStatus::Success, None),
+                    Outcome::AlreadyInstalled => {
+                        (InstallStatus::Skipped, Some("já instalado".to_string()))
+                    }
+                };
                 let _ = app.emit(
                     "install-progress",
                     InstallProgressPayload {
                         id: item.id.clone(),
                         name: item.name.clone(),
-                        status: InstallStatus::Success,
-                        message: None,
+                        status,
+                        message,
                         index,
                         total,
                         engine: Some("winget".into()),

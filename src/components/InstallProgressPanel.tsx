@@ -4,7 +4,7 @@ const STATUS_LABEL: Record<InstallProgressEvent["status"], string> = {
   installing: "Instalando...",
   success: "Instalado",
   failed: "Falhou",
-  skipped: "Pulado",
+  skipped: "Já instalado",
 };
 
 const STATUS_ICON: Record<InstallProgressEvent["status"], string> = {
@@ -52,6 +52,7 @@ export function InstallProgressPanel({ items, total, finished, onClose }: Props)
         <ul className="mt-4 max-h-64 space-y-1 overflow-y-auto">
           {items.map((item) => (
             <li
+              title={item.message}
               key={item.id}
               className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
             >

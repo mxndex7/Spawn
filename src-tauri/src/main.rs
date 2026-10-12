@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    bulk_installer_lib::run()
+    dex_winkit_lib::run()
 }
