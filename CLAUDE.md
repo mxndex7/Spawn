@@ -1,0 +1,42 @@
+# Dex WinKit
+
+App Windows de pós-formatação, uso pessoal. Tauri v2 (Rust) + React + TypeScript + Tailwind v4.
+O usuário marca apps no catálogo e o backend instala em sequência via `winget`, com fallback
+para Chocolatey. Comentários e mensagens ao usuário em português.
+
+## Comandos
+
+- `npm run build` — `tsc` + `vite build` (precisa passar sem erros)
+- `cd src-tauri && cargo build` / `cargo test` — sem warnings; os testes de `runner` rodam
+  PowerShell de verdade (o de timeout leva ~8 s)
+- `npm run tauri dev` — dev; abra o terminal **elevado** para testar instalações
+- `npm run tauri build -- --no-bundle` — release; embute o manifesto `requireAdministrator`
+  (só em release, ver `src-tauri/build.rs`). `DEXWINKIT_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
+- Os pacotes npm `@tauri-apps/*` precisam estar na mesma minor dos crates (o CLI do Tauri
+  recusa o build se não estiverem): hoje `api` 2.11.x e `plugin-dialog` 2.7.x.
+- Nunca rodar instalações reais para testar: usar `winget --version`, `--dry-run`, ids
+  inexistentes ou scripts PowerShell inofensivos.
+
+## Arquitetura (src-tauri/src)
+
+- `lib.rs` monta o app e a CLI; comandos `check_winget`, `is_elevated`, `get_startup`.
+- `instalador.rs` — `install_apps`: winget -> choco, eventos `install-progress` e
+  `install-log` {id, line}; interpreta códigos de saída (fonte citada no comentário).
+- `runner.rs` — único executor de processos: pipes + streaming (divide em `\r`/`\n`), timeout
+  que mata a árvore (`taskkill /T /F`), cauda de 40 linhas, limite de ~4 eventos/s por app.
+- `perfil.rs` — perfis `.dexkit.json` (versão 1), `save_profile`/`load_profile`/`export_winget`.
+  Embute `src/data/catalogo.json` via `include_str!` para resolver perfis.
+- `cli.rs` / `console.rs` — argumentos, `--dry-run`, `--auto`, `AttachConsole` para imprimir
+  no terminal. Códigos de saída em `saida.rs` (0 ok, 1 falha, 2 perfil/args inválidos, 3 sem winget).
+- `validacao.rs` — regex de ids `^[A-Za-z0-9][A-Za-z0-9._+-]*$`: **todo id que chega de fora
+  (perfil, frontend) passa por aqui antes de virar argumento**; argumentos vão sempre como
+  itens separados ao `Command`, nunca como string de shell.
+- `log.rs` — um evento por linha com timestamp, em `%LOCALAPPDATA%\DexWinKit\logs\`.
+
+## Convenções
+
+- Sem dependências pesadas: data/hora própria (`tempo.rs`), parser de CLI manual, `windows-sys`
+  só para elevação, console e `GetLocalTime`.
+- Leitura/escrita de arquivos só em comandos Rust (o plugin `fs` não está habilitado); o
+  plugin `dialog` só tem `allow-open` e `allow-save`.
+- Mudou comando, formato de perfil ou código de saída? Atualize README, este arquivo e os testes.
