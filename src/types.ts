@@ -52,3 +52,9 @@ export interface PerfilCarregado {
   criado_em: string;
   apps: AppResolvido[];
 }
+
+/** O que a linha de comando pediu (`get_startup`). */
+export interface InfoInicial {
+  perfil: PerfilCarregado | null;
+  auto: boolean;
+}

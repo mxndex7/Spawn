@@ -35,6 +35,72 @@ em sequência, emitindo eventos `install-progress` consumidos pelo painel de pro
 Se `winget` não for encontrado, um banner é exibido com um atalho para instalar o
 App Installer pela Microsoft Store.
 
+### Administrador em dev vs. release
+
+- **Release** (`npm run tauri build`) embute um manifesto `requireAdministrator`: ao abrir o
+  exe o Windows pede o UAC uma única vez e todos os instaladores herdam a elevação.
+- **Dev** (`npm run tauri dev`) **não** usa o manifesto (ele faria o `cargo run` falhar com
+  erro 740 em terminal comum). Para testar instalações de verdade em dev, abra o terminal
+  **como administrador**; sem isso o app abre normalmente e mostra um banner avisando que
+  não está elevado.
+- Para gerar um release sem o manifesto (por exemplo, para testar a CLI sem UAC):
+  `$env:DEXWINKIT_SEM_MANIFESTO_ADMIN = 1` antes de compilar.
+- Só em builds de debug: `DEXWINKIT_TIMEOUT_SEGUNDOS=<n>` reduz o limite de 30 minutos por
+  app, útil para testar o encerramento de instaladores travados.
+
+### Progresso e timeout
+
+A saída do `winget`/`choco` é lida em streaming (dividida por `\r` e `\n`, sem spinners e
+barras) e a última linha útil aparece no painel (evento `install-log`, ~4/s por app). Se um
+instalador passa de 30 minutos, o processo **e todos os filhos** são encerrados
+(`taskkill /T /F`) e a fila segue. Códigos de retorno do winget que significam "nada a fazer"
+viram "já instalado"; "reinicialização necessária" vira sucesso com aviso.
+
+## Perfis
+
+- **Salvar perfil / Carregar perfil**: grava/lê a seleção em um arquivo `.dexkit.json`:
+
+  ```json
+  {"versao":1,"nome":"Meu setup","criado_em":"2026-11-01T14:00:00Z",
+   "apps":[{"id":"git","nome":"Git","winget_id":"Git.Git","choco_id":"git"}]}
+  ```
+
+  Ids que existem no catálogo usam os dados do catálogo; os demais aparecem na seção
+  "Personalizados" com o `winget_id` gravado no perfil. Como o arquivo é externo, ele é
+  validado: versão suportada, `winget_id`/`choco_id` com `^[A-Za-z0-9][A-Za-z0-9._+-]*$` (não
+  pode começar com `-`) e no máximo 500 apps.
+- **Exportar para winget (.json)**: gera um arquivo no mesmo formato do `winget export`,
+  só com os apps marcados, para usar em outra máquina com `winget import -i arquivo.json`.
+
+## Linha de comando
+
+```
+dex-winkit.exe [--perfil <arquivo>] [--auto] [--dry-run] [--log <arquivo>] [--fechar-ao-final] [--help]
+```
+
+| Uso | Efeito |
+| --- | --- |
+| `--perfil x.dexkit.json` | abre a interface com o perfil marcado |
+| `--perfil x.dexkit.json --auto` | abre a interface e já inicia a instalação |
+| `... --auto --fechar-ao-final` | fecha o app ao terminar |
+| `--perfil x.dexkit.json --dry-run` | valida o perfil, imprime/loga o plano e sai (nada é instalado) |
+| `--log arquivo.log` | log neste arquivo (padrão: `%LOCALAPPDATA%\DexWinKit\logs\<data-hora>.log`) |
+
+Códigos de saída: `0` tudo ok ou já instalado · `1` ao menos um app falhou · `2` perfil
+inválido/ilegível (ou argumentos inválidos) · `3` winget indisponível (com `--auto`).
+
+O exe é de interface gráfica, então o PowerShell não espera por ele. Para ler a saída e o
+código de saída:
+
+```powershell
+$p = Start-Process .\dex-winkit.exe -ArgumentList '--perfil','x.dexkit.json','--dry-run' -Wait -PassThru
+$p.ExitCode
+```
+
+(A saída impressa aparece no console do PowerShell; para capturá-la use
+`-RedirectStandardOutput arquivo.txt`.) Sem `--fechar-ao-final`, o código de saída de uma
+execução `--auto` é devolvido quando a janela é fechada.
+
 ## Build de produção
 
 ```bash
@@ -46,10 +112,17 @@ npm run tauri build
 ```
 src/                     frontend React + TS
   data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id)
-  components/            grid de categorias, cards de app, painel de progresso
-  App.tsx                orquestra seleção, busca e instalação
+  components/            grid de categorias, cards de app, painel de progresso, banners
+  App.tsx                orquestra seleção, busca, perfis e instalação
 src-tauri/
-  src/lib.rs             comandos Tauri: check_winget, install_apps
+  build.rs               manifesto de administrador (só release)
+  src/lib.rs             montagem do app Tauri e comandos check_winget, is_elevated, get_startup
+  src/instalador.rs      install_apps: winget -> choco, eventos install-progress / install-log
+  src/runner.rs          execução de processos: streaming, timeout, taskkill da árvore
+  src/perfil.rs          perfis .dexkit.json, save/load_profile, export_winget
+  src/cli.rs             argumentos, --dry-run, estado do --auto
+  src/console.rs         AttachConsole para imprimir no terminal
+  src/{log,tempo,validacao,saida,elevacao}.rs
 ```
 
 ## Roadmap

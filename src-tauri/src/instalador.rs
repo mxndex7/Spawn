@@ -1,5 +1,6 @@
 //! Instalação em sequência via winget, com fallback para Chocolatey.
 
+use crate::cli::EstadoCli;
 use crate::log::Logger;
 use crate::runner::{self, hidden_command, Execucao};
 use crate::saida;
@@ -403,10 +404,9 @@ impl Drop for GuardaDeInstalacao {
 /// Instala os apps em sequência via winget, com fallback para Chocolatey quando o winget
 /// falha e há `choco_id`. Emite `install-progress` antes/depois de cada app e `install-log`
 /// com a última linha de saída enquanto o instalador roda.
-#[tauri::command]
-pub async fn install_apps(
-    app: tauri::AppHandle,
-    logger: tauri::State<'_, Logger>,
+async fn instalar_lista(
+    app: &tauri::AppHandle,
+    logger: &Logger,
     apps: Vec<AppToInstall>,
 ) -> Result<Resumo, String> {
     for (i, item) in apps.iter().enumerate() {
@@ -418,7 +418,6 @@ pub async fn install_apps(
     }
     let _guarda = GuardaDeInstalacao::tentar()?;
 
-    let logger: &Logger = &logger;
     let total = apps.len();
     let tem_choco = choco_disponivel().await;
     logger.registrar(&format!(
@@ -429,7 +428,7 @@ pub async fn install_apps(
     let mut resumo = Resumo::default();
     for (index, item) in apps.iter().enumerate() {
         let alvo = Alvo {
-            app: &app,
+            app,
             logger,
             item,
             index,
@@ -447,6 +446,36 @@ pub async fn install_apps(
         logger.caminho().display()
     ));
     Ok(resumo)
+}
+
+/// Comando do frontend. Quando a instalação foi disparada pelo `--auto` (`modo_auto`), registra
+/// o código de saída do processo e, com `--fechar-ao-final`, encerra o app ao terminar
+/// (inclusive se a instalação nem conseguiu começar, para não deixar um script preso).
+#[tauri::command]
+pub async fn install_apps(
+    app: tauri::AppHandle,
+    logger: tauri::State<'_, Logger>,
+    cli: tauri::State<'_, EstadoCli>,
+    apps: Vec<AppToInstall>,
+    modo_auto: Option<bool>,
+) -> Result<Resumo, String> {
+    let resultado = instalar_lista(&app, &logger, apps).await;
+
+    if modo_auto.unwrap_or(false) && cli.config.auto {
+        let codigo = match &resultado {
+            Ok(resumo) => resumo.codigo_saida(),
+            Err(e) => {
+                logger.registrar(&format!("ERRO: a instalação não pôde ser executada: {e}"));
+                saida::FALHA_INSTALACAO
+            }
+        };
+        cli.definir_codigo(codigo);
+        logger.registrar(&format!("código de saída: {codigo}"));
+        if cli.config.fechar_ao_final {
+            app.exit(codigo);
+        }
+    }
+    resultado
 }
 
 #[cfg(test)]

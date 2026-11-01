@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -8,6 +8,7 @@ import type {
   Catalogo,
   Categoria,
   InstallLogEvent,
+  InfoInicial,
   InstallProgressEvent,
   PerfilCarregado,
 } from "./types";
@@ -26,6 +27,16 @@ const BOTAO_SECUNDARIO =
 
 const FILTRO_PERFIL = [{ name: "Perfil Dex WinKit", extensions: ["json"] }];
 const FILTRO_JSON = [{ name: "JSON", extensions: ["json"] }];
+
+/** Dados do app já combinados com o catálogo pelo backend. */
+function entradasDoPerfil(perfil: PerfilCarregado): AppEntry[] {
+  return perfil.apps.map((a) => ({
+    id: a.id,
+    nome: a.nome,
+    winget_id: a.winget_id,
+    choco_id: a.choco_id ?? undefined,
+  }));
+}
 
 /** Formato de app que os comandos `save_profile` gravam no arquivo. */
 function paraPerfil(app: AppEntry) {
@@ -73,6 +84,23 @@ function App() {
     invoke<boolean>("is_elevated")
       .then(setElevated)
       .catch(() => setElevated(true));
+  }, []);
+
+  // Linha de comando: marca o perfil de --perfil e, com --auto, começa a instalar.
+  const inicializado = useRef(false);
+  useEffect(() => {
+    if (inicializado.current) return;
+    inicializado.current = true;
+    invoke<InfoInicial>("get_startup")
+      .then((info) => {
+        if (!info.perfil) return;
+        aplicarPerfil(info.perfil);
+        if (info.auto) void startInstall(entradasDoPerfil(info.perfil), true);
+      })
+      .catch((err) =>
+        setAviso({ tipo: "erro", texto: `Falha ao ler a linha de comando: ${String(err)}` }),
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredCategorias = useMemo(() => {
@@ -139,15 +167,10 @@ function App() {
 
   /** Marca os apps do perfil: ids do catálogo usam o catálogo, os demais viram "Personalizados". */
   function aplicarPerfil(perfil: PerfilCarregado) {
-    const novos: AppEntry[] = perfil.apps
-      .filter((a) => a.customizado)
-      .map((a) => ({
-        id: a.id,
-        nome: a.nome,
-        descricao: "Adicionado por um perfil",
-        winget_id: a.winget_id,
-        choco_id: a.choco_id ?? undefined,
-      }));
+    const entradas = entradasDoPerfil(perfil);
+    const novos = entradas
+      .filter((_, i) => perfil.apps[i].customizado)
+      .map((a) => ({ ...a, descricao: "Adicionado por um perfil" }));
     setCustomApps(novos);
     setSelected(new Set(perfil.apps.map((a) => a.id)));
     setAviso({
@@ -172,15 +195,14 @@ function App() {
       });
       setAviso({
         tipo: "ok",
-        texto: `${total} pacote(s) exportado(s) em ${path}
-Para instalar em outra máquina: winget import -i "${path}"`,
+        texto: `${total} pacote(s) exportado(s) em ${path}\nPara instalar em outra máquina: winget import -i "${path}"`,
       });
     } catch (err) {
       setAviso({ tipo: "erro", texto: `Não foi possível exportar: ${String(err)}` });
     }
   }
 
-  async function startInstall(lista?: AppEntry[]) {
+  async function startInstall(lista?: AppEntry[], auto = false) {
     const chosen = lista ?? appsEscolhidos();
     if (chosen.length === 0) return;
 
@@ -227,6 +249,7 @@ Para instalar em outra máquina: winget import -i "${path}"`,
           winget_id: app.winget_id,
           choco_id: app.choco_id ?? null,
         })),
+        modoAuto: auto,
       });
     } catch (err) {
       console.error("Falha ao instalar aplicativos", err);
