@@ -58,3 +58,11 @@ export interface InfoInicial {
   perfil: PerfilCarregado | null;
   auto: boolean;
 }
+
+/** Resultado de `search_winget`. */
+export interface ResultadoBusca {
+  id: string;
+  nome: string;
+  versao: string;
+  fonte: string;
+}

@@ -11,7 +11,9 @@ import type {
   InfoInicial,
   InstallProgressEvent,
   PerfilCarregado,
+  ResultadoBusca,
 } from "./types";
+import { BuscaWinget, chaveDaBusca } from "./components/BuscaWinget";
 import { CategorySection } from "./components/CategorySection";
 import { WingetMissingBanner } from "./components/WingetMissingBanner";
 import { InstallProgressPanel } from "./components/InstallProgressPanel";
@@ -27,6 +29,14 @@ const BOTAO_SECUNDARIO =
 
 const FILTRO_PERFIL = [{ name: "Perfil Dex WinKit", extensions: ["json"] }];
 const FILTRO_JSON = [{ name: "JSON", extensions: ["json"] }];
+
+const SECAO_BUSCA = "Adicionados da busca";
+const TOTAL_NO_CATALOGO = catalogo.categorias.reduce((n, c) => n + c.apps.length, 0);
+
+/** Minúsculas e sem acentos, para a busca por nome/descrição não depender deles. */
+function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
 
 /** Dados do app já combinados com o catálogo pelo backend. */
 function entradasDoPerfil(perfil: PerfilCarregado): AppEntry[] {
@@ -57,7 +67,10 @@ function App() {
   const [showPanel, setShowPanel] = useState(false);
   const [elevated, setElevated] = useState(true);
   const [aviso, setAviso] = useState<AvisoInfo | null>(null);
-  // Apps de perfis que o catálogo não conhece (aparecem na seção "Personalizados").
+  const [aba, setAba] = useState<"catalogo" | "busca">("catalogo");
+  // Categorias expandidas (por nome); começam todas recolhidas.
+  const [abertas, setAbertas] = useState<Set<string>>(new Set());
+  // Apps que o catálogo não conhece: adicionados pela busca ou vindos de perfis.
   const [customApps, setCustomApps] = useState<AppEntry[]>([]);
 
   const allApps = useMemo<AppEntry[]>(
@@ -65,14 +78,18 @@ function App() {
     [customApps],
   );
   const appsById = useMemo(() => new Map(allApps.map((a) => [a.id, a])), [allApps]);
+  const catalogoPorWinget = useMemo(
+    () =>
+      new Map(
+        catalogo.categorias.flatMap((c) => c.apps).map((a) => [a.winget_id.toLowerCase(), a]),
+      ),
+    [],
+  );
 
   const categorias = useMemo<Categoria[]>(
     () =>
       customApps.length > 0
-        ? [
-            ...catalogo.categorias,
-            { nome: "Personalizados", cor: "#64748b", apps: customApps },
-          ]
+        ? [{ nome: SECAO_BUSCA, cor: "#64748b", apps: customApps }, ...catalogo.categorias]
         : catalogo.categorias,
     [customApps],
   );
@@ -103,24 +120,78 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const termoBusca = normalizar(search.trim());
   const filteredCategorias = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return categorias;
+    if (!termoBusca) return categorias;
     return categorias
       .map((categoria) => ({
         ...categoria,
-        apps: categoria.apps.filter((app) =>
-          app.nome.toLowerCase().includes(term),
+        apps: categoria.apps.filter(
+          (app) =>
+            normalizar(app.nome).includes(termoBusca) ||
+            normalizar(app.descricao ?? "").includes(termoBusca),
         ),
       }))
       .filter((categoria) => categoria.apps.length > 0);
-  }, [search, categorias]);
+  }, [termoBusca, categorias]);
 
   function toggleApp(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      return next;
+    });
+  }
+
+  function marcarTodos(apps: AppEntry[], marcar: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const app of apps) {
+        if (marcar) next.add(app.id);
+        else next.delete(app.id);
+      }
+      return next;
+    });
+  }
+
+  function alternarCategoria(nome: string) {
+    setAbertas((prev) => {
+      const next = new Set(prev);
+      if (next.has(nome)) next.delete(nome);
+      else next.add(nome);
+      return next;
+    });
+  }
+
+  function abrirCategoria(nome: string) {
+    setAbertas((prev) => new Set(prev).add(nome));
+  }
+
+  /** Adiciona um resultado da busca como app customizado (chave `winget:<id>`) e o marca. */
+  function adicionarDaBusca(r: ResultadoBusca) {
+    const chave = chaveDaBusca(r.id);
+    setCustomApps((prev) =>
+      prev.some((a) => a.id === chave)
+        ? prev
+        : [...prev, { id: chave, nome: r.nome, descricao: r.id, winget_id: r.id }],
+    );
+    setSelected((prev) => new Set(prev).add(chave));
+    abrirCategoria(SECAO_BUSCA);
+  }
+
+  /** O resultado já existe no catálogo: só marca a entrada do catálogo. */
+  function marcarDoCatalogo(app: AppEntry) {
+    setSelected((prev) => new Set(prev).add(app.id));
+    const categoria = catalogo.categorias.find((c) => c.apps.some((a) => a.id === app.id));
+    if (categoria) abrirCategoria(categoria.nome);
+  }
+
+  function removerCustom(id: string) {
+    setCustomApps((prev) => prev.filter((a) => a.id !== id));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
       return next;
     });
   }
@@ -165,14 +236,22 @@ function App() {
     }
   }
 
-  /** Marca os apps do perfil: ids do catálogo usam o catálogo, os demais viram "Personalizados". */
+  /** Marca os apps do perfil: ids do catálogo usam o catálogo, os demais entram em "Adicionados da busca". */
   function aplicarPerfil(perfil: PerfilCarregado) {
     const entradas = entradasDoPerfil(perfil);
     const novos = entradas
       .filter((_, i) => perfil.apps[i].customizado)
-      .map((a) => ({ ...a, descricao: "Adicionado por um perfil" }));
+      .map((a) => ({ ...a, descricao: a.winget_id }));
     setCustomApps(novos);
     setSelected(new Set(perfil.apps.map((a) => a.id)));
+    // Abre as categorias que têm apps marcados pelo perfil.
+    const ids = new Set(perfil.apps.map((a) => a.id));
+    setAbertas(
+      new Set([
+        ...(novos.length > 0 ? [SECAO_BUSCA] : []),
+        ...catalogo.categorias.filter((c) => c.apps.some((a) => ids.has(a.id))).map((c) => c.nome),
+      ]),
+    );
     setAviso({
       tipo: "ok",
       texto: `Perfil "${perfil.nome}" carregado: ${perfil.apps.length} app(s) marcado(s).`,
@@ -272,26 +351,7 @@ function App() {
               Selecione os apps e instale tudo de uma vez, sempre na versão mais recente.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar aplicativo..."
-              className="w-48 rounded-md border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500"
-            />
-            <span className="whitespace-nowrap text-sm text-slate-600">
-              {selected.size} selecionado{selected.size === 1 ? "" : "s"}
-            </span>
-            <button
-              onClick={() => startInstall()}
-              disabled={!wingetReady || selected.size === 0 || installing}
-              className="whitespace-nowrap rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
-            >
-              {installing ? "Instalando..." : "Instalar agora"}
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button onClick={saveProfile} disabled={selected.size === 0 || installing} className={BOTAO_SECUNDARIO}>
               Salvar perfil
             </button>
@@ -311,23 +371,105 @@ function App() {
       {!elevated && <NotElevatedBanner />}
       {aviso && <Aviso aviso={aviso} onClose={() => setAviso(null)} />}
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredCategorias.map((categoria) => (
-            <CategorySection
-              key={categoria.nome}
-              categoria={categoria}
-              selected={selected}
-              onToggle={toggleApp}
-            />
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-4">
+        <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
+          {(
+            [
+              ["catalogo", `Catálogo (${TOTAL_NO_CATALOGO})`],
+              ["busca", "Buscar no winget"],
+            ] as const
+          ).map(([id, rotulo]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={aba === id}
+              onClick={() => setAba(id)}
+              className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+                aba === id
+                  ? "border-slate-900 text-slate-900"
+                  : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {rotulo}
+            </button>
           ))}
-          {filteredCategorias.length === 0 && (
-            <p className="col-span-full text-center text-sm text-slate-500">
-              Nenhum aplicativo encontrado para "{search}".
-            </p>
-          )}
         </div>
+
+        {aba === "busca" ? (
+          <BuscaWinget
+            selected={selected}
+            catalogoPorWinget={catalogoPorWinget}
+            onAdicionar={adicionarDaBusca}
+            onMarcarCatalogo={marcarDoCatalogo}
+          />
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filtrar por nome ou descrição..."
+                className="w-64 max-w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-slate-500"
+              />
+              <button
+                onClick={() => setAbertas(new Set(categorias.map((c) => c.nome)))}
+                className={BOTAO_SECUNDARIO}
+              >
+                Expandir tudo
+              </button>
+              <button onClick={() => setAbertas(new Set())} className={BOTAO_SECUNDARIO}>
+                Recolher tudo
+              </button>
+            </div>
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredCategorias.map((categoria) => (
+                <CategorySection
+                  key={categoria.nome}
+                  categoria={categoria}
+                  selected={selected}
+                  // Com um filtro ativo, as categorias com resultados abrem sozinhas.
+                  aberta={termoBusca !== "" || abertas.has(categoria.nome)}
+                  onAlternar={alternarCategoria}
+                  onToggle={toggleApp}
+                  onMarcarTodos={marcarTodos}
+                  onRemove={categoria.nome === SECAO_BUSCA ? removerCustom : undefined}
+                />
+              ))}
+              {filteredCategorias.length === 0 && (
+                <p className="col-span-full text-center text-sm text-slate-500">
+                  Nenhum aplicativo encontrado para "{search}".
+                </p>
+              )}
+            </div>
+          </>
+        )}
       </main>
+
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <span className="text-sm font-medium text-slate-700">
+            {selected.size} app{selected.size === 1 ? "" : "s"} selecionado
+            {selected.size === 1 ? "" : "s"}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSelected(new Set())}
+              disabled={selected.size === 0 || installing}
+              className={BOTAO_SECUNDARIO}
+            >
+              Limpar seleção
+            </button>
+            <button
+              onClick={() => startInstall()}
+              disabled={!wingetReady || selected.size === 0 || installing}
+              className="whitespace-nowrap rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {installing ? "Instalando..." : "Instalar agora"}
+            </button>
+          </div>
+        </div>
+      </div>
 
       {showPanel && (
         <InstallProgressPanel
