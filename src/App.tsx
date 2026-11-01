@@ -6,6 +6,7 @@ import type { AppEntry, Catalogo, InstallProgressEvent } from "./types";
 import { CategorySection } from "./components/CategorySection";
 import { WingetMissingBanner } from "./components/WingetMissingBanner";
 import { InstallProgressPanel } from "./components/InstallProgressPanel";
+import { NotElevatedBanner } from "./components/NotElevatedBanner";
 
 const catalogo = catalogoData as Catalogo;
 
@@ -18,6 +19,7 @@ function App() {
   const [installing, setInstalling] = useState(false);
   const [progressItems, setProgressItems] = useState<InstallProgressEvent[]>([]);
   const [showPanel, setShowPanel] = useState(false);
+  const [elevated, setElevated] = useState(true);
 
   const allApps = useMemo<AppEntry[]>(
     () => catalogo.categorias.flatMap((c) => c.apps),
@@ -29,6 +31,9 @@ function App() {
     invoke<string>("check_winget")
       .then(() => setWingetStatus("ok"))
       .catch((err) => setWingetStatus({ error: String(err) }));
+    invoke<boolean>("is_elevated")
+      .then(setElevated)
+      .catch(() => setElevated(true));
   }, []);
 
   const filteredCategorias = useMemo(() => {
@@ -135,6 +140,7 @@ function App() {
       {typeof wingetStatus === "object" && (
         <WingetMissingBanner detail={wingetStatus.error} />
       )}
+      {!elevated && <NotElevatedBanner />}
 
       <main className="mx-auto max-w-5xl px-4 py-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

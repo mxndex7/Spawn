@@ -1,3 +1,5 @@
+mod elevacao;
+
 use serde::{Deserialize, Serialize};
 use tauri::Emitter;
 use std::time::Duration;
@@ -58,6 +60,12 @@ async fn check_winget() -> Result<String, String> {
         )),
         Err(e) => Err(format!("winget não encontrado no PATH: {e}")),
     }
+}
+
+/// Informa se o app está rodando como administrador (para exibir o banner no frontend).
+#[tauri::command]
+fn is_elevated() -> bool {
+    elevacao::esta_elevado()
 }
 
 async fn choco_available() -> bool {
@@ -256,7 +264,7 @@ async fn install_apps(app: tauri::AppHandle, apps: Vec<AppToInstall>) -> Result<
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![check_winget, install_apps])
+        .invoke_handler(tauri::generate_handler![check_winget, is_elevated, install_apps])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
