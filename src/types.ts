@@ -36,3 +36,19 @@ export interface InstallLogEvent {
   id: string;
   line: string;
 }
+
+/** App de um perfil já combinado com o catálogo (resposta de `load_profile`). */
+export interface AppResolvido {
+  id: string;
+  nome: string;
+  winget_id: string;
+  choco_id: string | null;
+  /** Id que não existe no catálogo; os dados vieram do próprio perfil. */
+  customizado: boolean;
+}
+
+export interface PerfilCarregado {
+  nome: string;
+  criado_em: string;
+  apps: AppResolvido[];
+}

@@ -1,21 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import catalogoData from "./data/catalogo.json";
 import type {
   AppEntry,
   Catalogo,
+  Categoria,
   InstallLogEvent,
   InstallProgressEvent,
+  PerfilCarregado,
 } from "./types";
 import { CategorySection } from "./components/CategorySection";
 import { WingetMissingBanner } from "./components/WingetMissingBanner";
 import { InstallProgressPanel } from "./components/InstallProgressPanel";
 import { NotElevatedBanner } from "./components/NotElevatedBanner";
+import { Aviso, type AvisoInfo } from "./components/Aviso";
 
 const catalogo = catalogoData as Catalogo;
 
 type WingetStatus = "checking" | "ok" | { error: string };
+
+const BOTAO_SECUNDARIO =
+  "whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
+
+const FILTRO_PERFIL = [{ name: "Perfil Dex WinKit", extensions: ["json"] }];
+const FILTRO_JSON = [{ name: "JSON", extensions: ["json"] }];
+
+/** Formato de app que os comandos `save_profile` gravam no arquivo. */
+function paraPerfil(app: AppEntry) {
+  return {
+    id: app.id,
+    nome: app.nome,
+    winget_id: app.winget_id,
+    choco_id: app.choco_id ?? null,
+  };
+}
 
 function App() {
   const [search, setSearch] = useState("");
@@ -25,12 +45,26 @@ function App() {
   const [progressItems, setProgressItems] = useState<InstallProgressEvent[]>([]);
   const [showPanel, setShowPanel] = useState(false);
   const [elevated, setElevated] = useState(true);
+  const [aviso, setAviso] = useState<AvisoInfo | null>(null);
+  // Apps de perfis que o catálogo não conhece (aparecem na seção "Personalizados").
+  const [customApps, setCustomApps] = useState<AppEntry[]>([]);
 
   const allApps = useMemo<AppEntry[]>(
-    () => catalogo.categorias.flatMap((c) => c.apps),
-    [],
+    () => [...catalogo.categorias.flatMap((c) => c.apps), ...customApps],
+    [customApps],
   );
   const appsById = useMemo(() => new Map(allApps.map((a) => [a.id, a])), [allApps]);
+
+  const categorias = useMemo<Categoria[]>(
+    () =>
+      customApps.length > 0
+        ? [
+            ...catalogo.categorias,
+            { nome: "Personalizados", cor: "#64748b", apps: customApps },
+          ]
+        : catalogo.categorias,
+    [customApps],
+  );
 
   useEffect(() => {
     invoke<string>("check_winget")
@@ -43,8 +77,8 @@ function App() {
 
   const filteredCategorias = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return catalogo.categorias;
-    return catalogo.categorias
+    if (!term) return categorias;
+    return categorias
       .map((categoria) => ({
         ...categoria,
         apps: categoria.apps.filter((app) =>
@@ -52,7 +86,7 @@ function App() {
         ),
       }))
       .filter((categoria) => categoria.apps.length > 0);
-  }, [search]);
+  }, [search, categorias]);
 
   function toggleApp(id: string) {
     setSelected((prev) => {
@@ -63,10 +97,91 @@ function App() {
     });
   }
 
-  async function startInstall() {
-    const chosen = Array.from(selected)
+  /** Apps marcados, na ordem em que foram marcados (é a ordem de instalação). */
+  function appsEscolhidos(): AppEntry[] {
+    return Array.from(selected)
       .map((id) => appsById.get(id))
       .filter((a): a is AppEntry => Boolean(a));
+  }
+
+  async function saveProfile() {
+    const escolhidos = appsEscolhidos();
+    if (escolhidos.length === 0) return;
+    try {
+      const path = await save({
+        title: "Salvar perfil",
+        defaultPath: "perfil.dexkit.json",
+        filters: FILTRO_PERFIL,
+      });
+      if (!path) return;
+      await invoke("save_profile", { path, apps: escolhidos.map(paraPerfil) });
+      setAviso({ tipo: "ok", texto: `Perfil salvo em ${path}` });
+    } catch (err) {
+      setAviso({ tipo: "erro", texto: `Não foi possível salvar o perfil: ${String(err)}` });
+    }
+  }
+
+  async function loadProfile() {
+    try {
+      const path = await open({
+        title: "Carregar perfil",
+        multiple: false,
+        directory: false,
+        filters: FILTRO_PERFIL,
+      });
+      if (!path) return;
+      const perfil = await invoke<PerfilCarregado>("load_profile", { path });
+      aplicarPerfil(perfil);
+    } catch (err) {
+      setAviso({ tipo: "erro", texto: `Não foi possível carregar o perfil: ${String(err)}` });
+    }
+  }
+
+  /** Marca os apps do perfil: ids do catálogo usam o catálogo, os demais viram "Personalizados". */
+  function aplicarPerfil(perfil: PerfilCarregado) {
+    const novos: AppEntry[] = perfil.apps
+      .filter((a) => a.customizado)
+      .map((a) => ({
+        id: a.id,
+        nome: a.nome,
+        descricao: "Adicionado por um perfil",
+        winget_id: a.winget_id,
+        choco_id: a.choco_id ?? undefined,
+      }));
+    setCustomApps(novos);
+    setSelected(new Set(perfil.apps.map((a) => a.id)));
+    setAviso({
+      tipo: "ok",
+      texto: `Perfil "${perfil.nome}" carregado: ${perfil.apps.length} app(s) marcado(s).`,
+    });
+  }
+
+  async function exportWinget() {
+    const escolhidos = appsEscolhidos();
+    if (escolhidos.length === 0) return;
+    try {
+      const path = await save({
+        title: "Exportar para winget",
+        defaultPath: "winget-import.json",
+        filters: FILTRO_JSON,
+      });
+      if (!path) return;
+      const total = await invoke<number>("export_winget", {
+        path,
+        wingetIds: escolhidos.map((a) => a.winget_id),
+      });
+      setAviso({
+        tipo: "ok",
+        texto: `${total} pacote(s) exportado(s) em ${path}
+Para instalar em outra máquina: winget import -i "${path}"`,
+      });
+    } catch (err) {
+      setAviso({ tipo: "erro", texto: `Não foi possível exportar: ${String(err)}` });
+    }
+  }
+
+  async function startInstall(lista?: AppEntry[]) {
+    const chosen = lista ?? appsEscolhidos();
     if (chosen.length === 0) return;
 
     const initial: InstallProgressEvent[] = chosen.map((app, index) => ({
@@ -146,11 +261,22 @@ function App() {
               {selected.size} selecionado{selected.size === 1 ? "" : "s"}
             </span>
             <button
-              onClick={startInstall}
+              onClick={() => startInstall()}
               disabled={!wingetReady || selected.size === 0 || installing}
               className="whitespace-nowrap rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               {installing ? "Instalando..." : "Instalar agora"}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+            <button onClick={saveProfile} disabled={selected.size === 0 || installing} className={BOTAO_SECUNDARIO}>
+              Salvar perfil
+            </button>
+            <button onClick={loadProfile} disabled={installing} className={BOTAO_SECUNDARIO}>
+              Carregar perfil
+            </button>
+            <button onClick={exportWinget} disabled={selected.size === 0 || installing} className={BOTAO_SECUNDARIO}>
+              Exportar para winget (.json)
             </button>
           </div>
         </div>
@@ -160,6 +286,7 @@ function App() {
         <WingetMissingBanner detail={wingetStatus.error} />
       )}
       {!elevated && <NotElevatedBanner />}
+      {aviso && <Aviso aviso={aviso} onClose={() => setAviso(null)} />}
 
       <main className="mx-auto max-w-5xl px-4 py-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

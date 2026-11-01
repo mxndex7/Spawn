@@ -1,6 +1,7 @@
 mod elevacao;
 mod instalador;
 mod log;
+mod perfil;
 mod runner;
 mod saida;
 mod tempo;
@@ -22,11 +23,15 @@ fn is_elevated() -> bool {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(log::Logger::padrao())
         .invoke_handler(tauri::generate_handler![
             check_winget,
             is_elevated,
-            instalador::install_apps
+            instalador::install_apps,
+            perfil::save_profile,
+            perfil::load_profile,
+            perfil::export_winget
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
