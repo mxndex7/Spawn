@@ -1,6 +1,7 @@
 mod busca;
 mod cli;
 mod console;
+mod dialogos;
 mod elevacao;
 mod instalador;
 mod log;

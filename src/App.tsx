@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { open, save } from "@tauri-apps/plugin-dialog";
 import catalogoData from "./data/catalogo.json";
 import type {
   AppEntry,
   Catalogo,
   Categoria,
+  Desfecho,
+  ResumoDaExportacao,
   InstallLogEvent,
   InfoInicial,
   InstallProgressEvent,
@@ -26,9 +27,6 @@ type WingetStatus = "checking" | "ok" | { error: string };
 
 const BOTAO_SECUNDARIO =
   "whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
-
-const FILTRO_PERFIL = [{ name: "Perfil Dex WinKit", extensions: ["json"] }];
-const FILTRO_JSON = [{ name: "JSON", extensions: ["json"] }];
 
 const SECAO_BUSCA = "Adicionados da busca";
 const TOTAL_NO_CATALOGO = catalogo.categorias.reduce((n, c) => n + c.apps.length, 0);
@@ -207,14 +205,11 @@ function App() {
     const escolhidos = appsEscolhidos();
     if (escolhidos.length === 0) return;
     try {
-      const path = await save({
-        title: "Salvar perfil",
-        defaultPath: "perfil.dexkit.json",
-        filters: FILTRO_PERFIL,
-      });
-      if (!path) return;
-      await invoke("save_profile", { path, apps: escolhidos.map(paraPerfil) });
-      setAviso({ tipo: "ok", texto: `Perfil salvo em ${path}` });
+      // O diálogo de salvar é aberto pelo backend; o frontend nunca informa caminho.
+      const r = await invoke<Desfecho<string>>("save_profile", { apps: escolhidos.map(paraPerfil) });
+      if (r.estado === "concluido") {
+        setAviso({ tipo: "ok", texto: `Perfil salvo em ${r.valor}` });
+      }
     } catch (err) {
       setAviso({ tipo: "erro", texto: `Não foi possível salvar o perfil: ${String(err)}` });
     }
@@ -222,15 +217,8 @@ function App() {
 
   async function loadProfile() {
     try {
-      const path = await open({
-        title: "Carregar perfil",
-        multiple: false,
-        directory: false,
-        filters: FILTRO_PERFIL,
-      });
-      if (!path) return;
-      const perfil = await invoke<PerfilCarregado>("load_profile", { path });
-      aplicarPerfil(perfil);
+      const r = await invoke<Desfecho<PerfilCarregado>>("load_profile");
+      if (r.estado === "concluido") aplicarPerfil(r.valor);
     } catch (err) {
       setAviso({ tipo: "erro", texto: `Não foi possível carregar o perfil: ${String(err)}` });
     }
@@ -262,20 +250,16 @@ function App() {
     const escolhidos = appsEscolhidos();
     if (escolhidos.length === 0) return;
     try {
-      const path = await save({
-        title: "Exportar para winget",
-        defaultPath: "winget-import.json",
-        filters: FILTRO_JSON,
-      });
-      if (!path) return;
-      const total = await invoke<number>("export_winget", {
-        path,
+      const r = await invoke<Desfecho<ResumoDaExportacao>>("export_winget", {
         wingetIds: escolhidos.map((a) => a.winget_id),
       });
-      setAviso({
-        tipo: "ok",
-        texto: `${total} pacote(s) exportado(s) em ${path}\nPara instalar em outra máquina: winget import -i "${path}"`,
-      });
+      if (r.estado === "concluido") {
+        const { total, caminho } = r.valor;
+        setAviso({
+          tipo: "ok",
+          texto: `${total} pacote(s) exportado(s) em ${caminho}\nPara instalar em outra máquina: winget import -i "${caminho}"`,
+        });
+      }
     } catch (err) {
       setAviso({ tipo: "erro", texto: `Não foi possível exportar: ${String(err)}` });
     }

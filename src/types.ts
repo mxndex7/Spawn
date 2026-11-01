@@ -66,3 +66,11 @@ export interface ResultadoBusca {
   versao: string;
   fonte: string;
 }
+
+/** Resposta dos comandos que abrem um diálogo no backend: cancelar não é erro. */
+export type Desfecho<T> = { estado: "cancelado" } | { estado: "concluido"; valor: T };
+
+export interface ResumoDaExportacao {
+  caminho: string;
+  total: number;
+}

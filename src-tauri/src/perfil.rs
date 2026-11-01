@@ -3,6 +3,7 @@
 //! O perfil vem de um arquivo externo, então tudo é validado antes de virar argumento de
 //! linha de comando (veja `validacao`).
 
+use crate::dialogos::{self, Desfecho, Pedido};
 use crate::instalador;
 use crate::tempo::DataHora;
 use crate::validacao;
@@ -11,6 +12,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
+use tauri::{AppHandle, WebviewWindow};
 
 pub const VERSAO_SUPORTADA: u32 = 1;
 pub const MAX_APPS: usize = 500;
@@ -212,16 +214,58 @@ pub fn salvar_em(caminho: &Path, nome: Option<String>, apps: Vec<AppDoPerfil>) -
         .map_err(|e| format!("não foi possível gravar {}: {e}", caminho.display()))
 }
 
-/// Grava o perfil com os apps selecionados.
-#[tauri::command]
-pub fn save_profile(path: String, nome: Option<String>, apps: Vec<AppDoPerfil>) -> Result<(), String> {
-    salvar_em(Path::new(&path), nome, apps)
+/// Valida os apps antes de abrir o diálogo, para não pedir um arquivo e depois recusar o conteúdo.
+fn validar_apps_para_salvar(apps: &[AppDoPerfil]) -> Result<(), String> {
+    validar(&Perfil {
+        versao: VERSAO_SUPORTADA,
+        nome: "Perfil".into(),
+        criado_em: String::new(),
+        apps: apps.to_vec(),
+    })
 }
 
-/// Lê, valida e resolve (contra o catálogo) um perfil.
+/// Pergunta ao usuário onde salvar (diálogo nativo aberto aqui) e grava o perfil com os apps
+/// selecionados. Devolve o caminho gravado, ou `cancelado` se o diálogo foi fechado.
 #[tauri::command]
-pub fn load_profile(path: String) -> Result<PerfilCarregado, String> {
-    ler_arquivo(Path::new(&path)).map(|p| resolver(&p))
+pub async fn save_profile(
+    app: AppHandle,
+    window: WebviewWindow,
+    nome: Option<String>,
+    apps: Vec<AppDoPerfil>,
+) -> Result<Desfecho<String>, String> {
+    validar_apps_para_salvar(&apps)?;
+    let pedido = Pedido {
+        titulo: "Salvar perfil",
+        filtro_nome: "Perfil Dex WinKit",
+        extensoes: &["json"],
+        nome_sugerido: Some("perfil.dexkit.json"),
+    };
+    let Some(caminho) = dialogos::escolher_para_salvar(&app, &window, pedido).await? else {
+        return Ok(Desfecho::Cancelado);
+    };
+    let caminho = dialogos::garantir_extensao(caminho, ".dexkit.json");
+    salvar_em(&caminho, nome, apps)?;
+    Ok(Desfecho::Concluido { valor: dialogos::texto_do_caminho(&caminho) })
+}
+
+/// Pergunta ao usuário qual perfil abrir (diálogo nativo aberto aqui), valida e resolve (contra
+/// o catálogo). Devolve `cancelado` se o diálogo foi fechado.
+#[tauri::command]
+pub async fn load_profile(
+    app: AppHandle,
+    window: WebviewWindow,
+) -> Result<Desfecho<PerfilCarregado>, String> {
+    let pedido = Pedido {
+        titulo: "Carregar perfil",
+        filtro_nome: "Perfil Dex WinKit",
+        extensoes: &["json"],
+        nome_sugerido: None,
+    };
+    let Some(caminho) = dialogos::escolher_para_abrir(&app, &window, pedido).await? else {
+        return Ok(Desfecho::Cancelado);
+    };
+    let perfil = ler_arquivo(&caminho)?;
+    Ok(Desfecho::Concluido { valor: resolver(&perfil) })
 }
 
 // ---- Exportação para `winget import` ------------------------------------------------------
@@ -269,10 +313,8 @@ fn normalizar_versao_winget(saida: &str) -> String {
     saida.trim().trim_start_matches('v').to_string()
 }
 
-/// Gera um arquivo compatível com `winget import` com os `winget_id` dados.
-/// Devolve quantos pacotes foram gravados.
-#[tauri::command]
-pub async fn export_winget(path: String, winget_ids: Vec<String>) -> Result<usize, String> {
+/// Valida os ids pedidos para exportar e remove repetidos (mantendo a ordem).
+fn preparar_ids_para_exportar(winget_ids: Vec<String>) -> Result<Vec<String>, String> {
     let mut vistos = HashSet::new();
     let mut ids = Vec::new();
     for id in winget_ids {
@@ -286,10 +328,45 @@ pub async fn export_winget(path: String, winget_ids: Vec<String>) -> Result<usiz
     if ids.is_empty() {
         return Err("nenhum app selecionado para exportar".into());
     }
+    Ok(ids)
+}
+
+fn gravar_export(caminho: &Path, ids: &[String], versao_winget: &str) -> Result<(), String> {
+    let conteudo = montar_export_winget(ids, versao_winget, &DataHora::agora_utc());
+    fs::write(caminho, conteudo)
+        .map_err(|e| format!("não foi possível gravar {}: {e}", caminho.display()))
+}
+
+#[derive(Debug, Serialize)]
+pub struct ResumoDaExportacao {
+    pub caminho: String,
+    pub total: usize,
+}
+
+/// Pergunta ao usuário onde salvar (diálogo nativo aberto aqui) e gera um arquivo compatível com
+/// `winget import` com os `winget_id` dados. Devolve `cancelado` se o diálogo foi fechado.
+#[tauri::command]
+pub async fn export_winget(
+    app: AppHandle,
+    window: WebviewWindow,
+    winget_ids: Vec<String>,
+) -> Result<Desfecho<ResumoDaExportacao>, String> {
+    let ids = preparar_ids_para_exportar(winget_ids)?;
     let versao = normalizar_versao_winget(&instalador::verificar_winget().await?);
-    let conteudo = montar_export_winget(&ids, &versao, &DataHora::agora_utc());
-    fs::write(&path, conteudo).map_err(|e| format!("não foi possível gravar {path}: {e}"))?;
-    Ok(ids.len())
+    let pedido = Pedido {
+        titulo: "Exportar para winget",
+        filtro_nome: "JSON",
+        extensoes: &["json"],
+        nome_sugerido: Some("winget-import.json"),
+    };
+    let Some(caminho) = dialogos::escolher_para_salvar(&app, &window, pedido).await? else {
+        return Ok(Desfecho::Cancelado);
+    };
+    let caminho = dialogos::garantir_extensao(caminho, ".json");
+    gravar_export(&caminho, &ids, &versao)?;
+    Ok(Desfecho::Concluido {
+        valor: ResumoDaExportacao { caminho: dialogos::texto_do_caminho(&caminho), total: ids.len() },
+    })
 }
 
 #[cfg(test)]
@@ -513,6 +590,36 @@ mod testes {
         let v: serde_json::Value = serde_json::from_str(&texto).unwrap();
         assert_eq!(v["Sources"][0]["Packages"][1]["PackageIdentifier"], "Notepad++.Notepad++");
         assert_eq!(v["Sources"][0]["SourceDetails"]["Name"], "winget");
+    }
+
+    #[test]
+    fn valida_os_apps_antes_de_abrir_o_dialogo() {
+        let ok = AppDoPerfil { id: "x".into(), nome: "X".into(), winget_id: "A.B".into(), choco_id: None };
+        assert!(validar_apps_para_salvar(&[ok.clone()]).is_ok());
+        let ruim = AppDoPerfil { winget_id: "--foo".into(), ..ok };
+        assert!(validar_apps_para_salvar(&[ruim]).unwrap_err().contains("winget_id inválido"));
+    }
+
+    #[test]
+    fn prepara_ids_para_exportar() {
+        let ids = preparar_ids_para_exportar(vec!["A.B".into(), "C.D".into(), "A.B".into()]).unwrap();
+        assert_eq!(ids, ["A.B", "C.D"]);
+        assert!(preparar_ids_para_exportar(vec![]).unwrap_err().contains("nenhum app"));
+        assert!(preparar_ids_para_exportar(vec!["A.B".into(), "--foo".into()]).is_err());
+        assert!(preparar_ids_para_exportar(vec!["Notepad++.Notepad++".into()]).is_ok());
+    }
+
+    #[test]
+    fn grava_o_export_no_caminho_dado() {
+        let arquivo = std::env::temp_dir().join(format!("dexkit-export-{}.json", std::process::id()));
+        gravar_export(&arquivo, &["Git.Git".to_string()], "1.29.380").unwrap();
+        let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(&arquivo).unwrap()).unwrap();
+        assert_eq!(v["Sources"][0]["Packages"][0]["PackageIdentifier"], "Git.Git");
+        assert_eq!(v["WinGetVersion"], "1.29.380");
+        let _ = fs::remove_file(&arquivo);
+        // Pasta inexistente: erro claro em vez de pânico.
+        let ruim = std::env::temp_dir().join("dexkit-pasta-inexistente").join("x.json");
+        assert!(gravar_export(&ruim, &["Git.Git".to_string()], "1").unwrap_err().contains("não foi possível gravar"));
     }
 
     #[test]
