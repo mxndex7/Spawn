@@ -9,7 +9,8 @@ diretamente da fonte oficial no momento da instalação.
 
 - Tauri v2 (Rust) + React + TypeScript + Tailwind CSS v4
 - Motor de instalação: `winget` (principal) / `choco` (fallback)
-- Catálogo: [src/data/catalogo.json](src/data/catalogo.json), curado manualmente
+- Catálogo: [src/data/catalogo.json](src/data/catalogo.json), curado e validado contra o winget
+  (veja "Catálogo e busca")
 
 ## Pré-requisitos
 
@@ -55,6 +56,56 @@ barras) e a última linha útil aparece no painel (evento `install-log`, ~4/s po
 instalador passa de 30 minutos, o processo **e todos os filhos** são encerrados
 (`taskkill /T /F`) e a fila segue. Códigos de retorno do winget que significam "nada a fazer"
 viram "já instalado"; "reinicialização necessária" vira sucesso com aviso.
+
+## Catálogo e busca
+
+O catálogo tem 378 apps em 15 categorias (navegadores, desenvolvimento, runtimes, mídia,
+comunicação, utilitários, segurança, acesso remoto, hardware, gravação de USB, escritório,
+jogos, rede, design e virtualização).
+
+**Regra: nenhum `winget_id` é inventado.** Todo id só entra depois de confirmado com o winget
+desta máquina, e o catálogo é conferido por:
+
+```bash
+npm run catalogo:validar                    # tudo (winget + choco_id); sai com código 1 se algo falhar
+npm run catalogo:validar -- --so-estrutura  # só campos, ids duplicados e formato (sem rede)
+npm run catalogo:validar -- --sem-choco     # não confere os choco_id
+npm run catalogo:validar -- --ids A.B,C.D   # confere ids candidatos que ainda não estão no catálogo
+```
+
+Cada `winget_id` roda `winget show --id <id> -e --source winget` (3 em paralelo) e é classificado
+pelo **código de saída** (0 = ok, `0x8A150014` = não encontrado), não pelo texto, que muda com o
+idioma do Windows. Cada `choco_id` roda `choco search <id> --exact` e, além de existir, foi
+conferido à mão contra o título do pacote (pacotes `[Deprecated]` ou de outro produto ficam sem
+`choco_id`). O `choco_id` é opcional; na dúvida, omita.
+
+**IDs com versão no nome (Python e similares).** O winget não tem um id "mais recente" para o
+Python: `winget search Python.Python` lista um id por série (`Python.Python.3.0` … `3.14`), além de
+`Python.PythonEmbeddablePackage.3.14` e `Python.PythonInstallManager`. A escolha foi manter
+`Python.Python.3.14` (a série estável mais nova na data da validação; o winget instala o último
+patch dela) e oferecer também o `Python.PythonInstallManager`, o gerenciador oficial que alterna
+versões. Quando sair uma série nova, troque o id e rode o validador. O mesmo vale para .NET
+(`Microsoft.DotNet.SDK.8/9/10`), Temurin (`EclipseAdoptium.Temurin.17/21/25.JDK`) e os
+redistribuíveis do Visual C++ (um id por ano).
+
+**Busca ao vivo.** A aba "Buscar no winget" consulta todo o repositório (`winget search <termo>
+--source winget -n 50`, com debounce de 400 ms; respostas de buscas antigas são descartadas).
+Cada resultado vira um app "customizado" com a chave `winget:<id>`, listado na seção "Adicionados
+da busca" (onde pode ser removido) e salvo normalmente nos perfis. O `winget search` não tem
+saída JSON, então a tabela é interpretada assim (detalhes em [busca.rs](src-tauri/src/busca.rs)):
+
+- a linha de separação (só hífens) e o cabeçalho acima dela localizam a tabela, sem depender do
+  idioma; as colunas são Nome, Id, Versão nessa ordem (a coluna "Match" é ignorada);
+- o início de cada coluna é a posição do cabeçalho em que as linhas têm uma "calha" de espaço, em
+  **colunas de exibição** (nomes em chinês/japonês ocupam 2 colunas, como em `winget search wechat`);
+- spinners (`\r`), o aviso de resultados truncados e ids fora da regex
+  `^[A-Za-z0-9][A-Za-z0-9._+-]*$` são descartados; "nenhum pacote" é reconhecido pelo código de
+  saída `0x8A150014`.
+
+As fixtures em [src-tauri/tests/fixtures](src-tauri/tests/fixtures) são saídas reais capturadas
+(winget 1.29.380, em inglês). Os testes de outros idiomas e de spinner usam variações
+**sintéticas** dessas amostras (só os rótulos do cabeçalho mudam / um prefixo de spinner é
+acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, não imprime spinner.
 
 ## Perfis
 
@@ -112,9 +163,13 @@ npm run tauri build
 ```
 src/                     frontend React + TS
   data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id)
-  components/            grid de categorias, cards de app, painel de progresso, banners
-  App.tsx                orquestra seleção, busca, perfis e instalação
+  components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners
+  App.tsx                orquestra abas, seleção, filtro, perfis e instalação
+scripts/
+  validar-catalogo.mjs   npm run catalogo:validar (winget show / choco search)
 src-tauri/
+  tests/fixtures/        saídas reais do `winget search` usadas nos testes do parser
+  src/busca.rs           search_winget: executa o winget e interpreta a tabela de saída
   build.rs               manifesto de administrador (só release)
   src/lib.rs             montagem do app Tauri e comandos check_winget, is_elevated, get_startup
   src/instalador.rs      install_apps: winget -> choco, eventos install-progress / install-log

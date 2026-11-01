@@ -9,6 +9,11 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
 - `npm run build` — `tsc` + `vite build` (precisa passar sem erros)
 - `cd src-tauri && cargo build` / `cargo test` — sem warnings; os testes de `runner` rodam
   PowerShell de verdade (o de timeout leva ~8 s)
+- `npm run catalogo:validar` — confere o catálogo no winget/choco desta máquina (sai com 1 se
+  houver falha; ~10 min por causa do choco; `-- --sem-choco`, `-- --so-estrutura` e
+  `-- --ids A.B,C.D` para rodadas rápidas ou candidatos). **Nunca inventar `winget_id`:** só
+  entra no catálogo o que o winget confirmar; `choco_id` é opcional (na dúvida, omitir).
+- `cargo test busca_real -- --ignored` — teste do `search_winget` contra o winget real (usa rede)
 - `npm run tauri dev` — dev; abra o terminal **elevado** para testar instalações
 - `npm run tauri build -- --no-bundle` — release; embute o manifesto `requireAdministrator`
   (só em release, ver `src-tauri/build.rs`). `DEXWINKIT_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
@@ -26,6 +31,13 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
   que mata a árvore (`taskkill /T /F`), cauda de 40 linhas, limite de ~4 eventos/s por app.
 - `perfil.rs` — perfis `.dexkit.json` (versão 1), `save_profile`/`load_profile`/`export_winget`.
   Embute `src/data/catalogo.json` via `include_str!` para resolver perfis.
+- `busca.rs` — `search_winget`: o `winget search` não tem JSON, então a tabela é interpretada por
+  posição de coluna em **largura de exibição** (CJK = 2 colunas), achando o cabeçalho pela linha
+  de hífens (independente de idioma); usa `runner::capturar` (saída crua, sem o filtro de linhas
+  do `executar`). Fixtures reais em `src-tauri/tests/fixtures/*.raw`; as de outro idioma e de
+  spinner nos testes são sintéticas (derivadas das reais) e estão marcadas assim.
+- Apps vindos da busca têm chave `winget:<winget_id>` (`validacao::chave_de_app_valida`): o `:`
+  só vale nesse prefixo; `winget_id`/`choco_id` seguem na regex estrita.
 - `cli.rs` / `console.rs` — argumentos, `--dry-run`, `--auto`, `AttachConsole` para imprimir
   no terminal. Códigos de saída em `saida.rs` (0 ok, 1 falha, 2 perfil/args inválidos, 3 sem winget).
 - `validacao.rs` — regex de ids `^[A-Za-z0-9][A-Za-z0-9._+-]*$`: **todo id que chega de fora
@@ -39,4 +51,7 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
   só para elevação, console e `GetLocalTime`.
 - Leitura/escrita de arquivos só em comandos Rust (o plugin `fs` não está habilitado); o
   plugin `dialog` só tem `allow-open` e `allow-save`.
+- UI: categorias começam recolhidas; estado de seleção é um `Set` de chaves (ids do catálogo ou
+  `winget:<id>`); não há virtualização (medido: marcar um card com 370 expandidos leva ~20-60 ms
+  em dev) — só adicionar se a lista crescer muito.
 - Mudou comando, formato de perfil ou código de saída? Atualize README, este arquivo e os testes.
