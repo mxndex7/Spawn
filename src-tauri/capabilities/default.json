@@ -1,13 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Permissões mínimas da janela principal: ouvir eventos do backend e abrir os links do banner do winget. Os comandos do app (invoke) não precisam de permissão; os diálogos de arquivo são abertos pelo backend.",
   "windows": ["main"],
   "permissions": [
-    "core:default",
-    "core:event:default",
-    "opener:default",
-    "dialog:allow-open",
-    "dialog:allow-save"
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "ms-windows-store://pdp/*" },
+        { "url": "https://apps.microsoft.com/detail/9nblggh4nns1" }
+      ]
+    }
   ]
 }
