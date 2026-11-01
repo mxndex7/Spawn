@@ -26,4 +26,13 @@ export interface InstallProgressEvent {
   index: number;
   total: number;
   engine?: "winget" | "choco";
+  /** Instalado, mas o Windows precisa reiniciar para concluir. */
+  reboot_required?: boolean;
+  /** Última linha de saída do instalador (evento `install-log`); só existe no frontend. */
+  log?: string;
+}
+
+export interface InstallLogEvent {
+  id: string;
+  line: string;
 }

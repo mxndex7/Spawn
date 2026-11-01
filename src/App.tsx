@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import catalogoData from "./data/catalogo.json";
-import type { AppEntry, Catalogo, InstallProgressEvent } from "./types";
+import type {
+  AppEntry,
+  Catalogo,
+  InstallLogEvent,
+  InstallProgressEvent,
+} from "./types";
 import { CategorySection } from "./components/CategorySection";
 import { WingetMissingBanner } from "./components/WingetMissingBanner";
 import { InstallProgressPanel } from "./components/InstallProgressPanel";
@@ -75,16 +80,29 @@ function App() {
     setShowPanel(true);
     setInstalling(true);
 
-    const unlisten = await listen<InstallProgressEvent>(
+    const unlistenProgress = await listen<InstallProgressEvent>(
       "install-progress",
       (event) => {
         setProgressItems((prev) =>
           prev.map((item) =>
-            item.id === event.payload.id ? { ...item, ...event.payload } : item,
+            // Cada evento de progresso reinicia a linha de log (pode ter trocado de motor).
+            item.id === event.payload.id
+              ? { ...item, ...event.payload, log: undefined }
+              : item,
           ),
         );
       },
     );
+    const unlistenLog = await listen<InstallLogEvent>("install-log", (event) => {
+      setProgressItems((prev) =>
+        prev.map((item) =>
+          item.id === event.payload.id &&
+          item.status === "installing"
+            ? { ...item, log: event.payload.line }
+            : item,
+        ),
+      );
+    });
 
     try {
       await invoke("install_apps", {
@@ -99,7 +117,8 @@ function App() {
       console.error("Falha ao instalar aplicativos", err);
     } finally {
       setInstalling(false);
-      unlisten();
+      unlistenProgress();
+      unlistenLog();
     }
   }
 

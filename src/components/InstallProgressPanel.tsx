@@ -54,9 +54,21 @@ export function InstallProgressPanel({ items, total, finished, onClose }: Props)
             <li
               title={item.message}
               key={item.id}
-              className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
+              className="flex items-start justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
             >
-              <span className="truncate text-slate-700">{item.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-slate-700">{item.name}</span>
+                {item.status === "installing" && (item.log ?? item.message) && (
+                  <span className="block truncate text-xs text-slate-500">
+                    {item.log ?? item.message}
+                  </span>
+                )}
+                {item.reboot_required && (
+                  <span className="block truncate text-xs text-amber-600">
+                    Reinicialização necessária para concluir
+                  </span>
+                )}
+              </span>
               <span className={`flex shrink-0 items-center gap-1 text-xs font-medium ${STATUS_CLASS[item.status]}`}>
                 {STATUS_ICON[item.status]} {STATUS_LABEL[item.status]}
               </span>
