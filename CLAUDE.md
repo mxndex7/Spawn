@@ -18,7 +18,8 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
 - `npm run tauri build -- --no-bundle` — release; embute o manifesto `requireAdministrator`
   (só em release, ver `src-tauri/build.rs`). `DEXWINKIT_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
 - Os pacotes npm `@tauri-apps/*` precisam estar na mesma minor dos crates (o CLI do Tauri
-  recusa o build se não estiverem): hoje `api` 2.11.x e `plugin-dialog` 2.7.x.
+  recusa o build se não estiverem): hoje `api` 2.11.1 (não rodar `npm update`). O plugin de
+  diálogo só existe no lado Rust (`tauri-plugin-dialog` 2.7.3); o pacote npm foi removido.
 - Nunca rodar instalações reais para testar: usar `winget --version`, `--dry-run`, ids
   inexistentes ou scripts PowerShell inofensivos.
 
@@ -49,8 +50,21 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
 
 - Sem dependências pesadas: data/hora própria (`tempo.rs`), parser de CLI manual, `windows-sys`
   só para elevação, console e `GetLocalTime`.
-- Leitura/escrita de arquivos só em comandos Rust (o plugin `fs` não está habilitado); o
-  plugin `dialog` só tem `allow-open` e `allow-save`.
+- **O webview nunca fornece caminho de arquivo.** Nenhum `#[tauri::command]` recebe caminho:
+  `save_profile`, `load_profile` e `export_winget` abrem o diálogo nativo dentro do próprio
+  comando (`dialogos.rs`, `blocking_*` em `spawn_blocking`) e só usam o caminho devolvido por
+  ele; cancelar devolve `{estado: "cancelado"}` (não é erro). Comandos novos (inclusive os
+  destrutivos do desinstalador) devem seguir isso e validar a entrada **antes** de abrir
+  diálogos. Caminhos de `--perfil`/`--log` vêm da CLI e são permitidos.
+- Capabilities (`capabilities/default.json`) só com o que o frontend usa: `core:event:allow-listen`
+  / `allow-unlisten` e `opener:allow-open-url` **com escopo** (só os 2 links do banner do winget).
+  Comandos do app não precisam de permissão. Plugin `fs` não está habilitado e o `dialog` não tem
+  permissão para JS. Ao usar uma API nova do JS, adicione a permissão mínima explicitamente.
+- CSP restritiva em `tauri.conf.json` (`csp` e `devCsp`). Em release não precisa de
+  `unsafe-inline` (testado). No `tauri dev` quem serve a página é o Vite, que **não** recebe a
+  CSP do Tauri; por isso `vite.config.ts` envia a `devCsp` como cabeçalho. Para auditar
+  violações: abrir o exe com `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`
+  e conectar por CDP (violações aparecem como `securitypolicyviolation`/log de erro).
 - UI: categorias começam recolhidas; estado de seleção é um `Set` de chaves (ids do catálogo ou
   `winget:<id>`); não há virtualização (medido: marcar um card com 370 expandidos leva ~20-60 ms
   em dev) — só adicionar se a lista crescer muito.

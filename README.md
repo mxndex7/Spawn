@@ -123,6 +123,19 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
 - **Exportar para winget (.json)**: gera um arquivo no mesmo formato do `winget export`,
   só com os apps marcados, para usar em outra máquina com `winget import -i arquivo.json`.
 
+## Segurança do webview
+
+- **CSP restritiva** (`src-tauri/tauri.conf.json`): só recursos do próprio app, sem scripts
+  inline, sem `eval` e sem conexões externas (`connect-src 'self' ipc: http://ipc.localhost`).
+  Em dev a `devCsp` acrescenta o Vite (`http://localhost:1420`, `ws://localhost:1420` para o HMR
+  e `unsafe-inline` por causa do preâmbulo do React Refresh); o `vite.config.ts` envia essa mesma
+  política como cabeçalho, já que no `tauri dev` o Tauri não serve a página.
+- **O webview nunca informa caminhos.** Salvar/carregar perfil e exportar para winget abrem o
+  diálogo nativo dentro do backend e só usam o que o diálogo devolver; cancelar não é erro.
+  Caminhos de `--perfil` e `--log` vêm da linha de comando (do usuário que iniciou o app).
+- **Permissões mínimas** (`capabilities/default.json`): ouvir eventos e abrir apenas os dois
+  links do banner do winget (a Microsoft Store e a página web do App Installer).
+
 ## Linha de comando
 
 ```
