@@ -1,0 +1,6 @@
+Name       Id                    Version        Match
+---------------------------------------------------------------
+Anaconda3  Anaconda.Anaconda3    2026.07-1      Command: python
+Miniconda3 Anaconda.Miniconda3   py314_26.9.4-0 Command: python
+Mambaforge CondaForge.Mambaforge 24.11.0-1      Command: python
+<additional entries truncated due to result limit>

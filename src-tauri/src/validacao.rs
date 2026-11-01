@@ -19,6 +19,18 @@ pub fn id_pacote_valido(id: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '+' | '-'))
 }
 
+/// Prefixo da chave de apps adicionados pela busca: `winget:<winget_id>`.
+pub const PREFIXO_CHAVE_BUSCA: &str = "winget:";
+
+/// Chave (`id`) de um app na seleção/perfil: um id comum ou `winget:<winget_id>`. O `:` só é
+/// aceito nesse prefixo; o que vem depois continua passando pela regex estrita de ids.
+pub fn chave_de_app_valida(chave: &str) -> bool {
+    match chave.strip_prefix(PREFIXO_CHAVE_BUSCA) {
+        Some(resto) => chave.len() <= MAX_TAMANHO_ID + PREFIXO_CHAVE_BUSCA.len() && id_pacote_valido(resto),
+        None => id_pacote_valido(chave),
+    }
+}
+
 /// Valida o trio id / winget_id / choco_id de um app. `rotulo` identifica o app na mensagem.
 pub fn validar_ids(
     rotulo: &str,
@@ -26,7 +38,7 @@ pub fn validar_ids(
     winget_id: &str,
     choco_id: Option<&str>,
 ) -> Result<(), String> {
-    if !id_pacote_valido(id) {
+    if !chave_de_app_valida(id) {
         return Err(format!("{rotulo}: id inválido {id:?}"));
     }
     if !id_pacote_valido(winget_id) {
@@ -84,6 +96,19 @@ mod testes {
             assert!(!id_pacote_valido(id), "{id:?} deveria ser inválido");
         }
         assert!(!id_pacote_valido(&"a".repeat(MAX_TAMANHO_ID + 1)));
+    }
+
+    #[test]
+    fn chave_de_app_aceita_prefixo_da_busca() {
+        assert!(chave_de_app_valida("vscode"));
+        assert!(chave_de_app_valida("winget:Notepad++.Notepad++"));
+        for ruim in ["winget:", "winget:--foo", "winget:a b", "outro:Git.Git", "a:b", ":x", "winget:winget:A.B"] {
+            assert!(!chave_de_app_valida(ruim), "{ruim:?} deveria ser inválida");
+        }
+        // O `:` não vale para winget_id nem choco_id.
+        assert!(validar_ids("x", "winget:A.B", "A.B", None).is_ok());
+        assert!(validar_ids("x", "a", "winget:A.B", None).is_err());
+        assert!(validar_ids("x", "a", "A.B", Some("winget:x")).is_err());
     }
 
     #[test]

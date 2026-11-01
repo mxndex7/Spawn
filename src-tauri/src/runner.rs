@@ -305,9 +305,100 @@ where
     })
 }
 
+/// Saída completa de um processo curto, sem nenhum filtro de linhas.
+#[derive(Debug)]
+pub struct Captura {
+    pub codigo: Option<i32>,
+    pub expirou: bool,
+    pub saida: Vec<u8>,
+    pub erro: Vec<u8>,
+}
+
+/// Executa `programa` e devolve stdout/stderr **crus** (para saídas em tabela, onde as linhas
+/// de separação e os espaços importam e `executar` os descartaria). Mesmo comando sem janela,
+/// mesmo timeout com encerramento da árvore de processos.
+pub async fn capturar(
+    programa: &str,
+    args: &[String],
+    limite: Duration,
+) -> Result<Captura, String> {
+    let mut cmd = hidden_command(programa);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    let mut filho = cmd
+        .spawn()
+        .map_err(|e| format!("não foi possível executar {programa}: {e}"))?;
+    let pid = filho.id();
+    let mut so = filho.stdout.take();
+    let mut se = filho.stderr.take();
+
+    let leitura = async {
+        let (mut saida, mut erro) = (Vec::new(), Vec::new());
+        tokio::join!(
+            async {
+                if let Some(s) = so.as_mut() {
+                    let _ = s.read_to_end(&mut saida).await;
+                }
+            },
+            async {
+                if let Some(s) = se.as_mut() {
+                    let _ = s.read_to_end(&mut erro).await;
+                }
+            }
+        );
+        (saida, erro)
+    };
+    tokio::pin!(leitura);
+
+    tokio::select! {
+        (saida, erro) = &mut leitura => {
+            let codigo = filho.wait().await.ok().and_then(|s| s.code());
+            Ok(Captura { codigo, expirou: false, saida, erro })
+        }
+        _ = tokio::time::sleep(limite) => {
+            matar_arvore(pid).await;
+            let _ = filho.start_kill();
+            let _ = filho.wait().await;
+            Ok(Captura { codigo: None, expirou: true, saida: Vec::new(), erro: Vec::new() })
+        }
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn captura_devolve_saida_crua_e_codigo() {
+        // Linha só de hífens e espaços à esquerda seriam descartados por `executar`.
+        let script = "[Console]::Out.Write('---------'+[char]10+'  x  y'+[char]10); [Console]::Error.Write('e'); exit 3";
+        let args: Vec<String> = ["-NoProfile", "-NonInteractive", "-Command", script]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let c = capturar("powershell", &args, Duration::from_secs(60)).await.unwrap();
+        assert_eq!(c.codigo, Some(3));
+        assert!(!c.expirou);
+        assert_eq!(String::from_utf8_lossy(&c.saida), "---------\n  x  y\n");
+        assert_eq!(c.erro, b"e");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn captura_respeita_o_timeout() {
+        let args: Vec<String> = ["-NoProfile", "-NonInteractive", "-Command", "Start-Sleep 60"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let inicio = Instant::now();
+        let c = capturar("powershell", &args, Duration::from_secs(2)).await.unwrap();
+        assert!(c.expirou);
+        assert!(inicio.elapsed() < Duration::from_secs(20));
+    }
 
     fn alimentar_tudo(partes: &[&[u8]]) -> Vec<String> {
         let mut d = DivisorDeLinhas::default();

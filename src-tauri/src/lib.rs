@@ -1,3 +1,4 @@
+mod busca;
 mod cli;
 mod console;
 mod elevacao;
@@ -107,6 +108,7 @@ pub fn run() {
             instalador::install_apps,
             perfil::save_profile,
             perfil::load_profile,
+            busca::search_winget,
             perfil::export_winget
         ])
         .build(tauri::generate_context!())

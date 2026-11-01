@@ -435,6 +435,39 @@ mod testes {
     }
 
     #[test]
+    fn app_da_busca_volta_do_perfil_como_customizado() {
+        // Chave `winget:<id>` (apps adicionados pela busca): o `:` só vale nesse prefixo.
+        let pasta = std::env::temp_dir().join(format!("dexkit-teste-busca-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        let arquivo = pasta.join("busca.dexkit.json");
+        let apps = vec![
+            AppDoPerfil { id: "vlc".into(), nome: "VLC antigo".into(), winget_id: "Velho.VLC".into(), choco_id: None },
+            AppDoPerfil {
+                id: "winget:CrySer66.JellyfinVlcBridge".into(),
+                nome: "Jellyfin VLC Bridge".into(),
+                winget_id: "CrySer66.JellyfinVlcBridge".into(),
+                choco_id: None,
+            },
+        ];
+        salvar_em(&arquivo, Some("Com busca".into()), apps).unwrap();
+        let carregado = resolver(&ler_arquivo(&arquivo).unwrap());
+        assert_eq!(carregado.apps.len(), 2);
+        // Id do catálogo: vale o catálogo (winget_id atual), não o gravado no perfil.
+        assert_eq!(carregado.apps[0].winget_id, "VideoLAN.VLC");
+        assert!(!carregado.apps[0].customizado);
+        // Chave da busca: fora do catálogo, mantém os dados do perfil.
+        assert_eq!(carregado.apps[1].id, "winget:CrySer66.JellyfinVlcBridge");
+        assert_eq!(carregado.apps[1].winget_id, "CrySer66.JellyfinVlcBridge");
+        assert!(carregado.apps[1].customizado);
+
+        // Chave com prefixo e id malicioso continua rejeitada.
+        let texto = fs::read_to_string(&arquivo).unwrap().replace("winget:CrySer66", "winget:--foo");
+        fs::write(&arquivo, texto).unwrap();
+        assert!(ler_arquivo(&arquivo).unwrap_err().contains("id inválido"));
+        let _ = fs::remove_dir_all(&pasta);
+    }
+
+    #[test]
     fn salvar_nao_grava_perfil_invalido() {
         let arquivo = std::env::temp_dir().join(format!("dexkit-invalido-{}.json", std::process::id()));
         let apps = vec![AppDoPerfil { id: "x".into(), nome: "X".into(), winget_id: "--foo".into(), choco_id: None }];
