@@ -36,7 +36,8 @@ export function ConfirmarDesinstalacao({ apps, forcados, onDesinstalar, onSimula
         <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           A desinstalação é <strong>irreversível</strong>; só o ponto de restauração permite voltar
           atrás. O Dex WinKit confere a seleção com uma simulação do BCU e depois abre a janela do
-          BCU já filtrada: lá você confirma a desinstalação e revisa os restos antes de removê-los.
+          BCU mostrando só estes apps: lá você os marca, confirma a desinstalação e revisa os restos
+          antes de removê-los.
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
           <input

@@ -360,14 +360,25 @@ Escolha: **zip framework-dependent + .NET 8 Desktop Runtime via winget**.
 - **Risco aceito:** o .NET 8 perde suporte em 2026-11-10. Quando sair um BCU em .NET 10, basta trocar a
   versão e o hash fixos (e o id do runtime).
 
-## Pendente para a VM
+## Resultado dos testes da etapa 1 (2026-11-01)
 
-Isto vai para o plano manual em `docs/teste-desinstalador-vm.md`:
+O usuário testou na máquina principal (sem VM), com o build de release e o BCU 6.3.0 ao lado do
+exe, seguindo o roteiro seguro. Não houve teste de Restauração do Sistema.
 
-- Dry-run (`/N`) contra apps reais, como 7-Zip e Notepad++.
-- Confirmar se a GUI aberta com `.bcul` só filtra a lista ou também marca os itens.
-- Confirmar quando a GUI cria o ponto de restauração.
-- Confirmar o comportamento quando o .NET 8 Desktop Runtime não está instalado.
+- **Dry-run (`/N`) contra apps reais:** casou exatamente os apps selecionados, inclusive um de
+  HKCU que o BCU mostra com outro nome.
+- **Integridade:** um `version.dll` a mais na pasta impediu o uso do BCU, como esperado.
+- **GUI aberta com `.bcul`:** só **filtra** a lista; **não marca** os itens, e o usuário precisa
+  marcá-los. A UI do app passou a dizer isso.
+- **Ponto de restauração:** a GUI **oferece** criar outro antes de desinstalar. Decisão: o
+  Dex WinKit continua criando o dele (conferido pelo `SequenceNumber`, com a escolha no modal), e
+  o painel orienta a recusar o do BCU quando o nosso foi criado e a aceitar quando não foi.
+- **Primeira execução da GUI:** nenhum diálogo apareceu.
+- **Arquivos gravados pelo BCU na própria pasta:** nenhum que a conferência acusasse. Depois de
+  usar a GUI, a simulação continuou passando.
+- **Desinstalação real** (7-Zip instalado pelo app) e **limite de 24 h** ("ponto não criado" →
+  "Continuar sem ponto"): funcionaram como descrito no plano.
+- **Ainda sem teste:** comportamento sem o .NET 8 Desktop Runtime e restauração pelo ponto criado.
 
 ## Arquivos do spike (fora do repositório)
 

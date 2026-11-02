@@ -1,7 +1,7 @@
 //! Desinstalador (etapa 1): lista os apps das chaves `Uninstall` do registro, marca os protegidos,
 //! gera a lista `.bcul` do BCU, confere a seleção com o dry-run do BCU, cria o ponto de
-//! restauração e abre a **janela do BCU** já filtrada. Quem desinstala e revisa os restos é o
-//! usuário, no BCU. Nenhum código daqui remove arquivos ou chaves; o resultado é conferido
+//! restauração e abre a **janela do BCU** filtrada nos apps (ela não os marca: o usuário marca).
+//! Quem desinstala e revisa os restos é o usuário, no BCU. Nenhum código daqui remove arquivos ou chaves; o resultado é conferido
 //! relendo o registro (o código de saída do BCU não serve para isso, ver `docs/bcu-spike.md`).
 
 use crate::bcu::{self, Bcu};
@@ -805,7 +805,7 @@ pub async fn run_uninstall(
     ctx.etapa(
         "bcu_aberto",
         "andamento",
-        "conclua a desinstalação e a revisão dos restos na janela do BCU; ao fechá-la, o resultado é conferido",
+        "marque os apps na janela do BCU, desinstale e revise os restos; ao fechá-la, o resultado é conferido",
     );
     let status = janela.wait().await;
     ctx.etapa("bcu_aberto", "ok", format!("janela do BCU fechada ({status:?})"));

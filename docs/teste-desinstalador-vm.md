@@ -11,6 +11,13 @@ O plano cobre:
 Anote o resultado de cada passo (ok/falhou + observação) e guarde os logs de
 `%LOCALAPPDATA%\DexWinKit\logs\`.
 
+> **Já testado em 2026-11-01**, na máquina principal, com o roteiro seguro (lista, simulação,
+> integridade e desinstalação do 7-Zip; sem restauração). Resultados em
+> [bcu-spike.md](bcu-spike.md#resultado-dos-testes-da-etapa-1-2026-11-01). As perguntas
+> do passo 6.4 estão respondidas: a janela do BCU só filtra (é preciso marcar os apps), não mostra
+> diálogo de primeira execução e oferece outro ponto de restauração, que deve ser recusado quando o
+> Dex WinKit já criou o dele. Continuam pendentes os passos 4 (sem .NET 8) e 9 (restauração).
+
 ## Preparação
 
 1. **VM:** Windows 11 recente, com rede, Restauração do Sistema **ativada** no C:

@@ -65,6 +65,7 @@ export function PainelDesinstalacao({
   onInstalarRuntime,
 }: Props) {
   const ocupado = estado.fase === "preparando" || estado.fase === "executando";
+  const pontoCriado = etapas.some((e) => e.etapa === "ponto" && e.estado === "ok");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
@@ -83,11 +84,23 @@ export function PainelDesinstalacao({
         </ul>
 
         {estado.fase === "executando" && (
-          <p className="mt-3 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">
-            Conclua a desinstalação e a revisão dos restos na janela do BCU. Quando ela for fechada,
-            o Dex WinKit relê o registro para conferir o que saiu. Se a janela fechar antes da hora,
-            use "Verificar agora".
-          </p>
+          <div className="mt-3 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">
+            <p className="font-medium">Na janela do BCU:</p>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+              <li>Marque os apps da lista (o BCU só filtra, não marca).</li>
+              <li>Clique em desinstalar e confirme.</li>
+              <li>
+                {pontoCriado
+                  ? "Se o BCU oferecer criar um ponto de restauração, recuse: o Dex WinKit já criou um."
+                  : "Se o BCU oferecer criar um ponto de restauração, aceite: o Dex WinKit não criou nenhum."}
+              </li>
+              <li>Revise os restos e remova só o que for claramente dos apps.</li>
+            </ol>
+            <p className="mt-1">
+              Ao fechar a janela, o Dex WinKit relê o registro para conferir o que saiu. Se ela fechar
+              antes da hora, use "Verificar agora".
+            </p>
+          </div>
         )}
         {estado.fase === "executando" && parciais.length > 0 && <ListaDeResultados resultados={parciais} />}
 

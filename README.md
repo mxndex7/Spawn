@@ -142,7 +142,8 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
   lista `.bcul` (um filtro por app, pela subchave do registro) → **simulação do BCU** (`/N`) que
   aborta se o conjunto casado não for exatamente o selecionado → ponto de restauração (se ele não
   for criado, por limite de 24 h ou Restauração desativada, o app pergunta se continua) → abre a
-  **janela do BCU já filtrada**, onde o usuário desinstala e revisa os restos → ao fechar, o app
+  **janela do BCU filtrada nos apps** (o BCU não os marca: o usuário marca, desinstala e revisa os
+  restos; se o ponto já foi criado aqui, recuse o que o BCU oferece) → ao fechar, o app
   **relê o registro** e mostra o que saiu ("Verificar novamente" repete a conferência).
 - **Simular (dry-run)**: roda só a validação e os comandos de leitura do BCU; não baixa nada, não
   cria ponto e não abre o BCU. Mostra e grava no log as linhas de comando exatas.
