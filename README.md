@@ -1,6 +1,7 @@
 # Dex WinKit
 
-Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite: selecione os apps desejados numa grid por categorias
+Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite (com um desinstalador pelo Bulk Crap
+Uninstaller, veja "Desinstalador"): selecione os apps desejados numa grid por categorias
 e instale tudo de uma vez, sempre na versão mais recente, via `winget` (com fallback para
 Chocolatey). Nenhum instalador de terceiros é hospedado ou redistribuído — tudo é buscado
 diretamente da fonte oficial no momento da instalação.
@@ -123,6 +124,37 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
 - **Exportar para winget (.json)**: gera um arquivo no mesmo formato do `winget export`,
   só com os apps marcados, para usar em outra máquina com `winget import -i arquivo.json`.
 
+## Desinstalador
+
+Aba **Desinstalar** (só com o app elevado). O motor é o
+[Bulk Crap Uninstaller](https://www.bcuninstaller.com) 6.3 (Apache 2.0, ver
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)); a investigação que levou a este desenho está em
+[docs/bcu-spike.md](docs/bcu-spike.md).
+
+- **Lista**: chaves `Uninstall` de HKLM (64 e 32 bits) e HKCU, sem entradas sem nome, com
+  `SystemComponent=1` ou com `ParentKeyName` (atualizações). Duplicatas (mesmo nome, versão e
+  publisher) aparecem uma vez só, preferindo HKLM 64 > HKLM 32 > HKCU.
+- **Protegidos** (Visual C++ Redistributable, .NET, WebView2, Windows SDK, drivers/software da
+  NVIDIA, AMD e Intel, o próprio Dex WinKit e o BCU): aparecem travados; "Forçar" exige digitar
+  FORÇAR, e o backend recusa protegidos que não vierem também na lista de forçados.
+- **Fluxo**: revisão no modal → o backend relê o registro e valida a seleção → confere o .NET 8
+  Desktop Runtime (se faltar, a aba Instalar abre com ele marcado) → localiza/baixa o BCU → gera a
+  lista `.bcul` (um filtro por app, pela subchave do registro) → **simulação do BCU** (`/N`) que
+  aborta se o conjunto casado não for exatamente o selecionado → ponto de restauração (se ele não
+  for criado, por limite de 24 h ou Restauração desativada, o app pergunta se continua) → abre a
+  **janela do BCU já filtrada**, onde o usuário desinstala e revisa os restos → ao fechar, o app
+  **relê o registro** e mostra o que saiu ("Verificar novamente" repete a conferência).
+- **Simular (dry-run)**: roda só a validação e os comandos de leitura do BCU; não baixa nada, não
+  cria ponto e não abre o BCU. Mostra e grava no log as linhas de comando exatas.
+- **Nenhum código do app apaga arquivos ou chaves.** O console do BCU nunca recebe `/U` nem `/J`.
+- **BCU**: primeiro `<pasta do exe>\tools\bcu\`, senão `%LOCALAPPDATA%\DexWinKit\tools\bcu\6.3.0\`,
+  baixado da release oficial com o SHA-256 do zip conferido antes de gravar. Como o exe do BCU
+  não é assinado e roda elevado, **cada arquivo** é conferido contra um manifesto embutido
+  (`src-tauri/src/bcu-6.3.0.sha256`) antes de cada uso; DLL/exe a mais na pasta impede o uso.
+- Log: `%LOCALAPPDATA%\DexWinKit\logs\uninstall-<data-hora>.log`; listas `.bcul` em
+  `%LOCALAPPDATA%\DexWinKit\desinstalacoes\`.
+- Teste destrutivo só em VM: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
+
 ## Segurança do webview
 
 - **CSP restritiva** (`src-tauri/tauri.conf.json`): só recursos do próprio app, sem scripts
@@ -176,8 +208,10 @@ npm run tauri build
 ```
 src/                     frontend React + TS
   data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id)
-  components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners
-  App.tsx                orquestra abas, seleção, filtro, perfis e instalação
+  components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners,
+                         aba Desinstalar (Desinstalador, ConfirmarDesinstalacao, ConfirmarForcar,
+                         PainelDesinstalacao)
+  App.tsx                seções Instalar | Desinstalar, abas, seleção, filtro, perfis e instalação
 scripts/
   validar-catalogo.mjs   npm run catalogo:validar (winget show / choco search)
 src-tauri/
@@ -188,6 +222,10 @@ src-tauri/
   src/instalador.rs      install_apps: winget -> choco, eventos install-progress / install-log
   src/runner.rs          execução de processos: streaming, timeout, taskkill da árvore
   src/perfil.rs          perfis .dexkit.json, save/load_profile, export_winget
+  src/uninstall.rs       list_installed_apps, prepare/run/verify_uninstall, proteção, .bcul
+  src/bcu.rs             BCU: localização, download com hash, manifesto, list e dry-run do console
+  src/bcu-6.3.0.sha256   SHA-256 de cada arquivo do BCU 6.3.0
+  src/restauracao.rs     ponto de restauração (Checkpoint-Computer)
   src/cli.rs             argumentos, --dry-run, estado do --auto
   src/console.rs         AttachConsole para imprimir no terminal
   src/{log,tempo,validacao,saida,elevacao}.rs
@@ -195,8 +233,9 @@ src-tauri/
 
 ## Roadmap
 
-Em andamento: instalação de apps (feito), ajustes do Windows que o usuário liga e
-desliga (próximo), detecção de drivers faltando (depois).
+Em andamento: instalação de apps (feito), desinstalador pelo BCU (etapa 1, com a janela do BCU;
+a etapa 2, modo direto com `/U` sem limpeza de restos, só depois de validar a etapa 1 em VM),
+ajustes do Windows que o usuário liga e desliga, detecção de drivers faltando (depois).
 
 ## Recomendado
 

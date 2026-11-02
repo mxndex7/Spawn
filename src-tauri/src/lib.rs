@@ -1,3 +1,4 @@
+mod bcu;
 mod busca;
 mod cli;
 mod console;
@@ -6,9 +7,11 @@ mod elevacao;
 mod instalador;
 mod log;
 mod perfil;
+mod restauracao;
 mod runner;
 mod saida;
 mod tempo;
+mod uninstall;
 mod validacao;
 
 use cli::{Configuracao, EstadoCli, Inicio, Saida};
@@ -102,6 +105,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(logger)
         .manage(EstadoCli::novo(config))
+        .manage(uninstall::EstadoDesinstalador::default())
         .invoke_handler(tauri::generate_handler![
             check_winget,
             is_elevated,
@@ -110,7 +114,11 @@ pub fn run() {
             perfil::save_profile,
             perfil::load_profile,
             busca::search_winget,
-            perfil::export_winget
+            perfil::export_winget,
+            uninstall::list_installed_apps,
+            uninstall::prepare_uninstall,
+            uninstall::run_uninstall,
+            uninstall::verify_uninstall
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

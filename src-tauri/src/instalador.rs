@@ -384,10 +384,17 @@ async fn instalar_item(alvo: &Alvo<'_>, tem_choco: bool) -> Desfecho {
 /// Impede duas instalações simultâneas (por exemplo, auto-start + clique do usuário).
 static EM_ANDAMENTO: AtomicBool = AtomicBool::new(false);
 
+pub fn em_andamento() -> bool {
+    EM_ANDAMENTO.load(Ordering::Acquire)
+}
+
 struct GuardaDeInstalacao;
 
 impl GuardaDeInstalacao {
     fn tentar() -> Result<Self, String> {
+        if crate::uninstall::em_andamento() {
+            return Err("há uma desinstalação em andamento".into());
+        }
         EM_ANDAMENTO
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map(|_| Self)

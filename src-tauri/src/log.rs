@@ -21,10 +21,14 @@ impl Logger {
 
     /// `%LOCALAPPDATA%\DexWinKit\logs\<timestamp>.log`
     pub fn padrao() -> Self {
+        Self::na_pasta_padrao(&format!("{}.log", DataHora::agora_local().para_arquivo()))
+    }
+
+    /// `%LOCALAPPDATA%\DexWinKit\logs\<nome>` (ex.: `uninstall-<timestamp>.log`).
+    pub fn na_pasta_padrao(nome: &str) -> Self {
         let base = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
-        let nome = format!("{}.log", DataHora::agora_local().para_arquivo());
         Self::novo(base.join("DexWinKit").join("logs").join(nome))
     }
 

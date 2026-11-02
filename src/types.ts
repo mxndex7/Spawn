@@ -74,3 +74,73 @@ export interface ResumoDaExportacao {
   caminho: string;
   total: number;
 }
+
+/** App lido das chaves Uninstall do registro (`list_installed_apps`). */
+export interface AppInstalado {
+  /** `<raiz>:<subchave>`, ex.: `hklm64:7-Zip`. */
+  id: string;
+  raiz: "hklm64" | "hklm32" | "hkcu";
+  chave: string;
+  caminho_registro: string;
+  nome: string;
+  versao: string | null;
+  publisher: string | null;
+  install_location: string | null;
+  uninstall_string: string | null;
+  quiet_uninstall_string: string | null;
+  escopo: "maquina" | "usuario";
+  arquitetura: "x64" | "x86" | null;
+  tamanho_kb: number | null;
+  /** Motivo da proteção; `null` = não protegido. */
+  protegido: string | null;
+  duplicatas: string[];
+}
+
+/** Evento `uninstall-step`: uma etapa do fluxo de desinstalação. */
+export interface EtapaDesinstalacao {
+  etapa: "validacao" | "runtime" | "bcu" | "pre_checagem" | "ponto" | "bcu_aberto" | "verificacao";
+  estado: "andamento" | "ok" | "falha" | "pulado";
+  mensagem: string;
+}
+
+/** Evento `uninstall-progress`: resultado conferido no registro, no padrão do `install-progress`. */
+export interface ProgressoDesinstalacao {
+  id: string;
+  name: string;
+  status: "removed" | "remaining";
+  index: number;
+  total: number;
+}
+
+export interface AppDoPlano {
+  id: string;
+  nome: string;
+  nome_no_bcu: string | null;
+  forcado: boolean;
+}
+
+export interface PreparoDesinstalacao {
+  dry_run: boolean;
+  apps: AppDoPlano[];
+  pasta_bcu: string;
+  download_pendente: string | null;
+  pre_checagem: string | null;
+  /** Linhas de comando exatas, na ordem em que rodam. */
+  comandos: string[];
+  bcul: string;
+  log: string;
+}
+
+export type RespostaPreparo =
+  | { estado: "pronto"; preparo: PreparoDesinstalacao }
+  | { estado: "runtime_ausente"; mensagem: string; log: string };
+
+export interface ResultadoDesinstalacao {
+  id: string;
+  nome: string;
+  removido: boolean;
+}
+
+export type RespostaExecucao =
+  | { estado: "ponto_nao_criado"; motivo: string }
+  | { estado: "concluido"; resultados: ResultadoDesinstalacao[]; log: string };
