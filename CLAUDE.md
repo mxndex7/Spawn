@@ -52,21 +52,23 @@ ao usuário em português.
   (perfil, frontend) passa por aqui antes de virar argumento**; argumentos vão sempre como
   itens separados ao `Command`, nunca como string de shell.
 - `log.rs` — um evento por linha com timestamp, em `%LOCALAPPDATA%\DexWinKit\logs\`.
-- `uninstall.rs` — desinstalador (etapa 1): `list_installed_apps` lê as chaves Uninstall
+- `uninstall.rs` — desinstalador: `list_installed_apps` lê as chaves Uninstall
   (HKLM 64/32 e HKCU, via `winreg`, atrás do trait `FonteRegistro` para testar com dados falsos),
   filtra sem nome/`SystemComponent=1`/`ParentKeyName`, esconde duplicatas e marca protegidos
   (`motivo_protecao`). `prepare_uninstall` (com `dry_run`) valida a seleção relendo o registro
   (protegido só com `forcar`), confere o .NET 8 Desktop Runtime, localiza/baixa o BCU, grava o
-  `.bcul` e roda a pré-checagem; `run_uninstall` cria o ponto de restauração e abre a **janela**
-  do BCU com o `.bcul`; `verify_uninstall` relê o registro. Eventos `uninstall-step` e
-  `uninstall-progress`; log `logs\uninstall-<timestamp>.log`. Ids `<raiz>:<subchave>`
+  `.bcul` e roda a pré-checagem; o `modo` (`janela`/`direto`) é fixado aqui. `run_uninstall` cria
+  o ponto de restauração e, conforme o modo, abre a **janela** do BCU com o `.bcul` (etapa 1) ou
+  roda `BCU-console uninstall <bcul> /U /Q /F=json` pelo `runner` (etapa 2, protegido forçado é
+  recusado); `verify_uninstall` relê o registro. Eventos `uninstall-step`, `uninstall-log` (modo
+  direto) e `uninstall-progress`; log `logs\uninstall-<timestamp>.log`. Ids `<raiz>:<subchave>`
   (`hklm64`/`hklm32`/`hkcu`), validados em `interpretar_id`.
 - `bcu.rs` — BCU 6.3.0 (zip dependente do .NET 8): versão, URL e SHA-256 do zip fixos; manifesto
   `bcu-6.3.0.sha256` com o hash de cada arquivo, conferido antes de cada uso (exe não assinado e
   roda elevado); procura em `<exe>\tools\bcu\` e depois `%LOCALAPPDATA%\DexWinKit\tools\bcu\6.3.0\`;
-  baixa com o `curl.exe`/`tar.exe` do System32. Só usa o console para `list /F=json` e
+  baixa com o `curl.exe`/`tar.exe` do System32. Usa o console para `list /F=json`,
   `uninstall <bcul> /N /F=json` (saída UTF-8 no stderr), conferindo o conjunto casado (falha
-  fechada). Detalhes e evidências em `docs/bcu-spike.md`.
+  fechada), e `uninstall <bcul> /U /Q /F=json` no modo direto. Detalhes em `docs/bcu-spike.md`.
 - `restauracao.rs` — `Checkpoint-Computer` no Windows PowerShell 5.1; criado = o maior
   `SequenceNumber` aumentou (o limite de 24 h só gera *warning*).
 
@@ -76,9 +78,9 @@ ao usuário em português.
   só para elevação, console e `GetLocalTime`; `winreg` (mesma versão que já vem pelo tauri) para o
   registro e `sha2` para o hash do BCU.
 - **Desinstalador: nenhum código do app apaga arquivos ou chaves.** Toda remoção passa pelo BCU,
-  com revisão do usuário na janela dele. O console do BCU nunca recebe `/U` nem `/J` (a etapa 2,
-  modo direto com `/U` e sem `/J`, só depois de validar a etapa 1 na VM). O resultado vem da
-  releitura do registro, nunca do código de saída do BCU (ele sai com 0 mesmo quando falha).
+  na janela dele (com revisão) ou no console em modo direto (`/U /Q`, escolhido pelo usuário no
+  modal). O console do BCU **nunca** recebe `/J`: restos só com revisão, na janela. O resultado
+  vem da releitura do registro, nunca do código de saída do BCU (ele sai com 0 mesmo quando falha).
   Trocar a versão do BCU = trocar URL, SHA-256 do zip e o manifesto, e atualizar
   `THIRD_PARTY_NOTICES.md`. O binário do BCU não vai para o git.
 - **O webview nunca fornece caminho de arquivo.** Nenhum `#[tauri::command]` recebe caminho:

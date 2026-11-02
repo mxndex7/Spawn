@@ -131,8 +131,20 @@ $saida
 3. Anote o que **não** voltou (por exemplo, arquivos de AppData removidos como restos não
    costumam voltar com a Restauração do Sistema).
 
+## Passo 10: modo direto (etapa 2)
+
+Pode ser feito na máquina principal com um app descartável (7-Zip), como na etapa 1.
+
+| # | Ação | Esperado |
+|---|---|---|
+| 10.1 | Instale o 7-Zip pela aba Instalar. Marque-o → Desinstalar selecionados → escolha **"Direto, sem janela do BCU"** → Simular | O painel diz "Modo direto". O 4º comando é `BCU-console.exe uninstall … /U /Q /F=json`, sem `/J` e sem `BCUninstaller.exe` |
+| 10.2 | Force um protegido e selecione-o junto | No modal, "Direto" fica desabilitado, com a explicação |
+| 10.3 | Só o 7-Zip, modo direto, ponto ligado → Desinstalar | Etapas até "Desinstalação direta pelo BCU". Se o ponto for recusado (24 h), "Continuar sem ponto" segue no modo direto. A janela do BCU **não** abre. O painel mostra a última linha do BCU (`Running: …`) |
+| 10.4 | Espere terminar | "BCU terminou (código …)" e "✓ Removido" para o 7-Zip. O log tem as linhas `bcu> …` |
+| 10.5 | Confira `C:\Program Files\7-Zip` e `HKCU\Software\7-Zip` | Podem ter sobrado: o modo direto não limpa restos (anote o que ficou) |
+| 10.6 | **Anote:** apareceu alguma janela de desinstalador durante o processo? | Com `/Q` o 7-Zip deve usar o desinstalador silencioso; se aparecer janela, ela é conduzida pelo BCU |
+
 ## Ao final
 
-- Restaure o snapshot `base`.
-- Envie as anotações dos passos 6.4, 6.5, 6.7, 6.9 e 9, junto com os logs `uninstall-*.log`.
-- A etapa 2 (modo direto com `/U`) só começa depois disso.
+- Restaure o snapshot `base`, se estiver numa VM.
+- Envie as anotações dos passos 6.4, 6.5, 6.7, 6.9, 9 e 10, junto com os logs `uninstall-*.log`.

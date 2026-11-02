@@ -98,9 +98,17 @@ export interface AppInstalado {
 
 /** Evento `uninstall-step`: uma etapa do fluxo de desinstalação. */
 export interface EtapaDesinstalacao {
-  etapa: "validacao" | "runtime" | "bcu" | "pre_checagem" | "ponto" | "bcu_aberto" | "verificacao";
+  etapa: "validacao" | "runtime" | "bcu" | "pre_checagem" | "ponto" | "bcu_aberto" | "execucao" | "verificacao";
   estado: "andamento" | "ok" | "falha" | "pulado";
   mensagem: string;
+}
+
+/** Como o BCU desinstala: janela filtrada (com revisão de restos) ou console direto (`/U /Q`, sem limpar restos). */
+export type ModoDesinstalacao = "janela" | "direto";
+
+/** Evento `uninstall-log`: última linha útil do BCU no modo direto. */
+export interface LinhaDesinstalacao {
+  line: string;
 }
 
 /** Evento `uninstall-progress`: resultado conferido no registro, no padrão do `install-progress`. */
@@ -127,6 +135,7 @@ export interface PreparoDesinstalacao {
   pre_checagem: string | null;
   /** Linhas de comando exatas, na ordem em que rodam. */
   comandos: string[];
+  modo: ModoDesinstalacao;
   bcul: string;
   log: string;
 }

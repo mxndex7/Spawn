@@ -4,6 +4,8 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   AppInstalado,
   EtapaDesinstalacao,
+  LinhaDesinstalacao,
+  ModoDesinstalacao,
   ProgressoDesinstalacao,
   RespostaExecucao,
   RespostaPreparo,
@@ -47,6 +49,7 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
   const [fluxo, setFluxo] = useState<FaseDesinstalacao | null>(null);
   const [etapas, setEtapas] = useState<EtapaDesinstalacao[]>([]);
   const [parciais, setParciais] = useState<ResultadoDesinstalacao[]>([]);
+  const [ultimaLinha, setUltimaLinha] = useState<string | null>(null);
 
   const ocupado = fluxo?.fase === "preparando" || fluxo?.fase === "executando";
   useEffect(() => onOcupadoChange(ocupado), [ocupado, onOcupadoChange]);
@@ -75,6 +78,7 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           return [...resto, e.payload];
         }),
       ),
+      listen<LinhaDesinstalacao>("uninstall-log", (e) => setUltimaLinha(e.payload.line)),
       listen<ProgressoDesinstalacao>("uninstall-progress", (e) =>
         setParciais((prev) => [
           ...prev.filter((r) => r.id !== e.payload.id),
@@ -136,16 +140,18 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
     });
   }
 
-  async function iniciar(criarPonto: boolean, dryRun: boolean) {
+  async function iniciar(criarPonto: boolean, modo: ModoDesinstalacao, dryRun: boolean) {
     setConfirmando(false);
     setEtapas([]);
     setParciais([]);
+    setUltimaLinha(null);
     setFluxo({ fase: "preparando" });
     try {
       const r = await invoke<RespostaPreparo>("prepare_uninstall", {
         ids: escolhidos.map((a) => a.id),
         forcar: escolhidos.filter((a) => forcados.has(a.id)).map((a) => a.id),
         criarPonto,
+        modo,
         dryRun,
       });
       if (r.estado === "runtime_ausente") {
@@ -153,19 +159,19 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
       } else if (dryRun) {
         setFluxo({ fase: "simulado", preparo: r.preparo });
       } else {
-        await executar(criarPonto);
+        await executar(criarPonto, modo);
       }
     } catch (err) {
       setFluxo({ fase: "erro", erro: String(err) });
     }
   }
 
-  async function executar(criarPonto: boolean) {
-    setFluxo({ fase: "executando" });
+  async function executar(criarPonto: boolean, modo: ModoDesinstalacao) {
+    setFluxo({ fase: "executando", modo });
     try {
       const r = await invoke<RespostaExecucao>("run_uninstall", { criarPonto });
       if (r.estado === "ponto_nao_criado") {
-        setFluxo({ fase: "ponto_nao_criado", motivo: r.motivo });
+        setFluxo({ fase: "ponto_nao_criado", motivo: r.motivo, modo });
       } else {
         setFluxo({ fase: "concluido", resultados: r.resultados, log: r.log });
         void carregar();
@@ -331,8 +337,8 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           apps={escolhidos}
           forcados={forcados}
           onCancelar={() => setConfirmando(false)}
-          onSimular={(criarPonto) => void iniciar(criarPonto, true)}
-          onDesinstalar={(criarPonto) => void iniciar(criarPonto, false)}
+          onSimular={(criarPonto, modo) => void iniciar(criarPonto, modo, true)}
+          onDesinstalar={(criarPonto, modo) => void iniciar(criarPonto, modo, false)}
         />
       )}
 
@@ -341,8 +347,11 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           estado={fluxo}
           etapas={etapas}
           parciais={parciais}
+          ultimaLinha={ultimaLinha}
           onFechar={fecharPainel}
-          onContinuarSemPonto={() => void executar(false)}
+          onContinuarSemPonto={() => {
+            if (fluxo.fase === "ponto_nao_criado") void executar(false, fluxo.modo);
+          }}
           onVerificar={() => void verificar()}
           onInstalarRuntime={() => {
             fecharPainel();

@@ -393,8 +393,39 @@ pub enum OpcaoPonto {
     Pular,
 }
 
+/// Como o BCU desinstala, decidido no modal e fixado na preparação.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Modo {
+    /// Etapa 1: abre a janela do BCU filtrada; o usuário marca, desinstala e revisa os restos.
+    Janela,
+    /// Etapa 2: `BCU-console uninstall /U /Q`, sem janela do BCU e **sem limpeza de restos**.
+    Direto,
+}
+
+/// No modo direto não há confirmação no BCU: item protegido só pelo modo com janela.
+pub fn validar_modo(modo: Modo, apps: &[AppInstalado]) -> Result<(), String> {
+    if modo == Modo::Direto {
+        if let Some(app) = apps.iter().find(|a| a.protegido.is_some()) {
+            return Err(format!(
+                "{} é protegido; itens protegidos só podem ser desinstalados pela janela do BCU",
+                app.nome
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Comando que desinstala de fato, conforme o modo.
+fn comando_de_desinstalacao(pasta_bcu: &Path, bcul: &Path, modo: Modo) -> (PathBuf, Vec<String>) {
+    match modo {
+        Modo::Janela => (pasta_bcu.join(bcu::GUI), vec![bcul.to_string_lossy().into_owned()]),
+        Modo::Direto => (pasta_bcu.join(bcu::CONSOLE), bcu::argumentos_desinstalacao_direta(bcul)),
+    }
+}
+
 /// Linhas de comando exatas do fluxo, na ordem em que rodam (para o plano e o log).
-pub fn comandos_do_plano(pasta_bcu: &Path, bcul: &Path, ponto: OpcaoPonto) -> Vec<String> {
+pub fn comandos_do_plano(pasta_bcu: &Path, bcul: &Path, ponto: OpcaoPonto, modo: Modo) -> Vec<String> {
     let console = pasta_bcu.join(bcu::CONSOLE);
     let mut comandos = vec![
         bcu::linha_de_comando(&console, &bcu::argumentos_lista()),
@@ -403,11 +434,16 @@ pub fn comandos_do_plano(pasta_bcu: &Path, bcul: &Path, ponto: OpcaoPonto) -> Ve
     if ponto == OpcaoPonto::Criar {
         comandos.push(restauracao::linha_de_comando());
     }
-    comandos.push(bcu::linha_de_comando(
-        &pasta_bcu.join(bcu::GUI),
-        &[bcul.to_string_lossy().into_owned()],
-    ));
+    let (programa, args) = comando_de_desinstalacao(pasta_bcu, bcul, modo);
+    comandos.push(bcu::linha_de_comando(&programa, &args));
     comandos
+}
+
+/// Tempo máximo do modo direto: 30 min por app, entre 30 min e 4 h. O BCU já encerra
+/// desinstaladores silenciosos parados; este limite pega o resto (mata a árvore inteira).
+pub fn limite_direto(apps: usize) -> std::time::Duration {
+    let minutos = (30 * apps as u64).clamp(30, 240);
+    std::time::Duration::from_secs(minutos * 60)
 }
 
 /// Quais apps do plano ainda têm a chave no registro (todas as entradas, sem filtro).
@@ -462,6 +498,9 @@ struct PlanoPronto {
     apps: Vec<AppInstalado>,
     bcu: Bcu,
     bcul: PathBuf,
+    /// Conteúdo conferido pela pré-checagem; regravado logo antes de executar.
+    xml: String,
+    modo: Modo,
     logger: Logger,
 }
 
@@ -543,6 +582,7 @@ pub struct Preparo {
     /// `None` = não rodou (dry-run sem BCU).
     pub pre_checagem: Option<String>,
     pub comandos: Vec<String>,
+    pub modo: Modo,
     pub bcul: String,
     pub log: String,
 }
@@ -579,6 +619,7 @@ pub async fn prepare_uninstall(
     ids: Vec<String>,
     forcar: Vec<String>,
     criar_ponto: bool,
+    modo: Modo,
     dry_run: bool,
 ) -> Result<RespostaPreparo, String> {
     // Valida a forma dos ids antes de qualquer outra coisa.
@@ -592,12 +633,13 @@ pub async fn prepare_uninstall(
     let logger = Logger::na_pasta_padrao(&format!("uninstall-{carimbo}.log"));
     let ctx = Contexto { app: &app, logger: &logger };
     logger.registrar(&format!(
-        "desinstalação {}: {} app(s) {:?}; forçados {:?}; ponto de restauração: {}",
+        "desinstalação {}: {} app(s) {:?}; forçados {:?}; ponto de restauração: {}; modo: {:?}",
         if dry_run { "DRY-RUN" } else { "preparada" },
         ids.len(),
         ids,
         forcar,
-        if criar_ponto { "criar" } else { "pular" }
+        if criar_ponto { "criar" } else { "pular" },
+        modo
     ));
 
     ctx.etapa("validacao", "andamento", "conferindo a seleção no registro");
@@ -605,6 +647,7 @@ pub async fn prepare_uninstall(
         .await
         .map_err(|e| format!("falha ao ler o registro: {e}"))?;
     let apps = validar_selecao(&atuais, &ids, &forcar).map_err(|e| ctx.falhar("validacao", e))?;
+    validar_modo(modo, &apps).map_err(|e| ctx.falhar("validacao", e))?;
     for a in &apps {
         logger.registrar(&format!(
             "  {} | {} | {} | desinstalador: {}{}",
@@ -670,6 +713,7 @@ pub async fn prepare_uninstall(
         &pasta_bcu,
         &bcul,
         if criar_ponto { OpcaoPonto::Criar } else { OpcaoPonto::Pular },
+        modo,
     );
     logger.registrar("comandos do plano, na ordem:");
     for c in &comandos {
@@ -711,12 +755,13 @@ pub async fn prepare_uninstall(
         download_pendente,
         pre_checagem,
         comandos,
+        modo,
         bcul: bcul.display().to_string(),
         log: logger.caminho().display().to_string(),
     };
     if !dry_run {
         let bcu = bcu.ok_or_else(|| "BCU indisponível".to_string())?;
-        estado.definir(Some(Arc::new(PlanoPronto { apps, bcu, bcul, logger })));
+        estado.definir(Some(Arc::new(PlanoPronto { apps, bcu, bcul, xml, modo, logger })));
     }
     Ok(RespostaPreparo::Pronto { preparo })
 }
@@ -763,8 +808,77 @@ fn verificar_e_emitir(ctx: &Contexto<'_>, apps: &[AppInstalado]) -> Vec<Resultad
         .collect()
 }
 
-/// Cria o ponto de restauração (se pedido), confere o BCU de novo e abre a janela dele com a
-/// lista. Espera a janela fechar e confere no registro o que foi removido.
+/// Última linha útil do BCU no modo direto (`uninstall-log`), no padrão do `install-log`.
+#[derive(Debug, Serialize, Clone)]
+pub struct LinhaPayload {
+    pub line: String,
+}
+
+/// Modo janela: abre o BCU com a lista e espera a janela fechar.
+async fn executar_janela(ctx: &Contexto<'_>, plano: &PlanoPronto) -> Result<(), String> {
+    let (programa, args) = comando_de_desinstalacao(&plano.bcu.pasta, &plano.bcul, Modo::Janela);
+    ctx.logger.registrar(&format!("executando: {}", bcu::linha_de_comando(&programa, &args)));
+    let mut janela = tokio::process::Command::new(&programa)
+        .args(&args)
+        .current_dir(&plano.bcu.pasta)
+        .spawn()
+        .map_err(|e| ctx.falhar("bcu_aberto", format!("não foi possível abrir o BCU: {e}")))?;
+    ctx.etapa(
+        "bcu_aberto",
+        "andamento",
+        "marque os apps na janela do BCU, desinstale e revise os restos; ao fechá-la, o resultado é conferido",
+    );
+    let status = janela.wait().await;
+    ctx.etapa("bcu_aberto", "ok", format!("janela do BCU fechada ({status:?})"));
+    Ok(())
+}
+
+/// Modo direto: `BCU-console uninstall /U /Q`, com a saída em streaming. O código de saída só vai
+/// para o log: o BCU sai com 0 mesmo quando um desinstalador falha, então quem decide é o registro.
+async fn executar_direto(ctx: &Contexto<'_>, plano: &PlanoPronto) -> Result<(), String> {
+    // Regrava a lista que a pré-checagem conferiu, para não usar um arquivo alterado no meio.
+    std::fs::write(&plano.bcul, &plano.xml)
+        .map_err(|e| ctx.falhar("execucao", format!("não foi possível gravar {}: {e}", plano.bcul.display())))?;
+    let (programa, args) = comando_de_desinstalacao(&plano.bcu.pasta, &plano.bcul, Modo::Direto);
+    ctx.logger.registrar(&format!("executando: {}", bcu::linha_de_comando(&programa, &args)));
+    ctx.etapa(
+        "execucao",
+        "andamento",
+        "o BCU está desinstalando sem janela; instaladores com interface podem aparecer e ser conduzidos por ele",
+    );
+    let limite = limite_direto(plano.apps.len());
+    let exec = crate::runner::executar(
+        &programa.to_string_lossy(),
+        &args,
+        limite,
+        |linha| ctx.logger.registrar(&format!("bcu> {linha}")),
+        |linha| {
+            let _ = ctx.app.emit("uninstall-log", LinhaPayload { line: linha.to_string() });
+        },
+    )
+    .await
+    .map_err(|e| ctx.falhar("execucao", e))?;
+    if exec.expirou {
+        ctx.etapa(
+            "execucao",
+            "falha",
+            format!(
+                "tempo limite de {} min excedido; o BCU e os desinstaladores foram encerrados",
+                limite.as_secs() / 60
+            ),
+        );
+    } else {
+        ctx.etapa(
+            "execucao",
+            "ok",
+            format!("BCU terminou (código {:?}; o resultado vem do registro)", exec.codigo),
+        );
+    }
+    Ok(())
+}
+
+/// Cria o ponto de restauração (se pedido), confere o BCU de novo e desinstala conforme o modo
+/// do plano (janela do BCU ou console direto). No fim, confere no registro o que foi removido.
 #[tauri::command]
 pub async fn run_uninstall(
     app: tauri::AppHandle,
@@ -793,22 +907,12 @@ pub async fn run_uninstall(
     tauri::async_runtime::spawn_blocking(move || bcu.reconferir())
         .await
         .map_err(|e| format!("falha ao conferir o BCU: {e}"))?
-        .map_err(|e| ctx.falhar("bcu_aberto", format!("o BCU não confere mais: {e}")))?;
+        .map_err(|e| ctx.falhar("bcu", format!("o BCU não confere mais: {e}")))?;
 
-    let args = [plano.bcul.to_string_lossy().into_owned()];
-    ctx.logger.registrar(&format!("executando: {}", bcu::linha_de_comando(&plano.bcu.gui(), &args)));
-    let mut janela = tokio::process::Command::new(plano.bcu.gui())
-        .args(&args)
-        .current_dir(&plano.bcu.pasta)
-        .spawn()
-        .map_err(|e| ctx.falhar("bcu_aberto", format!("não foi possível abrir o BCU: {e}")))?;
-    ctx.etapa(
-        "bcu_aberto",
-        "andamento",
-        "marque os apps na janela do BCU, desinstale e revise os restos; ao fechá-la, o resultado é conferido",
-    );
-    let status = janela.wait().await;
-    ctx.etapa("bcu_aberto", "ok", format!("janela do BCU fechada ({status:?})"));
+    match plano.modo {
+        Modo::Janela => executar_janela(&ctx, &plano).await?,
+        Modo::Direto => executar_direto(&ctx, &plano).await?,
+    }
 
     ctx.etapa("verificacao", "andamento", "relendo o registro");
     let resultados = verificar_e_emitir(&ctx, &plano.apps);
@@ -983,7 +1087,7 @@ mod testes {
     fn plano_de_dry_run_tem_os_comandos_exatos() {
         let pasta = Path::new(r"C:\Users\x\AppData\Local\DexWinKit\tools\bcu\6.3.0");
         let bcul = Path::new(r"C:\Users\x\AppData\Local\DexWinKit\desinstalacoes\uninstall-1.bcul");
-        let com_ponto = comandos_do_plano(pasta, bcul, OpcaoPonto::Criar);
+        let com_ponto = comandos_do_plano(pasta, bcul, OpcaoPonto::Criar, Modo::Janela);
         assert_eq!(com_ponto.len(), 4);
         assert_eq!(com_ponto[0], format!(r"{}\BCU-console.exe list /F=json", pasta.display()));
         assert_eq!(
@@ -992,13 +1096,54 @@ mod testes {
         );
         assert!(com_ponto[2].contains("Checkpoint-Computer"));
         assert_eq!(com_ponto[3], format!(r"{}\BCUninstaller.exe {}", pasta.display(), bcul.display()));
-        let sem_ponto = comandos_do_plano(pasta, bcul, OpcaoPonto::Pular);
+        let sem_ponto = comandos_do_plano(pasta, bcul, OpcaoPonto::Pular, Modo::Janela);
         assert_eq!(sem_ponto.len(), 3);
         assert!(!sem_ponto.iter().any(|c| c.contains("Checkpoint-Computer")));
-        // Nunca desinstala pelo console nem limpa restos por ele.
+        // No modo janela, o console nunca desinstala nem limpa restos.
         for c in com_ponto.iter().chain(&sem_ponto) {
             assert!(!c.contains(" /U") && !c.contains(" /J"), "{c}");
         }
+    }
+
+    #[test]
+    fn plano_do_modo_direto_desinstala_pelo_console_sem_limpar_restos() {
+        let pasta = Path::new(r"C:\t\bcu");
+        let bcul = Path::new(r"C:\t\l.bcul");
+        let c = comandos_do_plano(pasta, bcul, OpcaoPonto::Criar, Modo::Direto);
+        assert_eq!(c.len(), 4);
+        assert_eq!(c[1], r"C:\t\bcu\BCU-console.exe uninstall C:\t\l.bcul /N /F=json", "pré-checagem antes");
+        assert!(c[2].contains("Checkpoint-Computer"), "ponto antes de desinstalar");
+        assert_eq!(c[3], r"C:\t\bcu\BCU-console.exe uninstall C:\t\l.bcul /U /Q /F=json");
+        assert!(!c.iter().any(|l| l.contains(" /J") || l.contains("BCUninstaller.exe")), "{c:?}");
+    }
+
+    #[test]
+    fn modo_direto_recusa_protegidos() {
+        let apps = listar(&registro_de_exemplo());
+        let vc = "hklm32:{VC}".to_string();
+        let zip = "hklm64:7-Zip".to_string();
+        let com_protegido = validar_selecao(&apps, &[zip.clone(), vc.clone()], &[vc.clone()]).unwrap();
+        assert!(validar_modo(Modo::Janela, &com_protegido).is_ok());
+        let erro = validar_modo(Modo::Direto, &com_protegido).unwrap_err();
+        assert!(erro.contains("janela do BCU"), "{erro}");
+        let comum = validar_selecao(&apps, &[zip], &[]).unwrap();
+        assert!(validar_modo(Modo::Direto, &comum).is_ok());
+    }
+
+    #[test]
+    fn modo_vem_do_frontend_em_minusculas() {
+        assert_eq!(serde_json::from_str::<Modo>("\"direto\"").unwrap(), Modo::Direto);
+        assert_eq!(serde_json::from_str::<Modo>("\"janela\"").unwrap(), Modo::Janela);
+        assert!(serde_json::from_str::<Modo>("\"Direto\"").is_err());
+    }
+
+    #[test]
+    fn limite_do_modo_direto() {
+        let min = |d: std::time::Duration| d.as_secs() / 60;
+        assert_eq!(min(limite_direto(1)), 30);
+        assert_eq!(min(limite_direto(3)), 90);
+        assert_eq!(min(limite_direto(50)), 240);
+        assert_eq!(min(limite_direto(0)), 30);
     }
 
     #[test]

@@ -137,10 +137,6 @@ impl Bcu {
         self.pasta.join(CONSOLE)
     }
 
-    pub fn gui(&self) -> PathBuf {
-        self.pasta.join(GUI)
-    }
-
     /// Repete a conferência (chamada logo antes de abrir a janela do BCU).
     pub fn reconferir(&self) -> Result<(), String> {
         verificar_pasta(&self.pasta, &manifesto())
@@ -348,6 +344,19 @@ pub fn argumentos_pre_checagem(bcul: &Path) -> Vec<String> {
         "uninstall".into(),
         bcul.to_string_lossy().into_owned(),
         "/N".into(),
+        "/F=json".into(),
+    ]
+}
+
+/// Desinstalação direta (etapa 2): `/U` dispensa as confirmações (sem ele o console chama
+/// `ReadKey`, que quebra com o stdin redirecionado), `/Q` prefere o desinstalador silencioso e
+/// `/F=json` deixa as mensagens em UTF-8 no stderr. **Nunca `/J`**: restos só com revisão, na janela.
+pub fn argumentos_desinstalacao_direta(bcul: &Path) -> Vec<String> {
+    vec![
+        "uninstall".into(),
+        bcul.to_string_lossy().into_owned(),
+        "/U".into(),
+        "/Q".into(),
         "/F=json".into(),
     ]
 }
@@ -600,5 +609,13 @@ mod testes {
             r#"C:\t\BCU-console.exe uninstall "C:\x y\lista.bcul" /N /F=json"#
         );
         assert!(argumentos_download().iter().any(|a| a == URL_ZIP));
+    }
+
+    #[test]
+    fn desinstalacao_direta_nunca_limpa_restos() {
+        let args = argumentos_desinstalacao_direta(Path::new(r"C:\x\lista.bcul"));
+        assert_eq!(args, ["uninstall", r"C:\x\lista.bcul", "/U", "/Q", "/F=json"]);
+        assert!(!args.iter().any(|a| a.to_ascii_uppercase().starts_with("/J")));
+        assert!(!args.iter().any(|a| a.eq_ignore_ascii_case("/N")), "não é simulação");
     }
 }

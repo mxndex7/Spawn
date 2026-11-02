@@ -1,5 +1,6 @@
 import type {
   EtapaDesinstalacao,
+  ModoDesinstalacao,
   PreparoDesinstalacao,
   ResultadoDesinstalacao,
 } from "../types";
@@ -9,8 +10,8 @@ export type FaseDesinstalacao =
   | { fase: "preparando" }
   | { fase: "simulado"; preparo: PreparoDesinstalacao }
   | { fase: "runtime_ausente"; mensagem: string; log: string }
-  | { fase: "executando" }
-  | { fase: "ponto_nao_criado"; motivo: string }
+  | { fase: "executando"; modo: ModoDesinstalacao }
+  | { fase: "ponto_nao_criado"; motivo: string; modo: ModoDesinstalacao }
   | { fase: "concluido"; resultados: ResultadoDesinstalacao[]; log: string }
   | { fase: "erro"; erro: string };
 
@@ -21,6 +22,7 @@ const ROTULO_ETAPA: Record<EtapaDesinstalacao["etapa"], string> = {
   pre_checagem: "Simulação do BCU",
   ponto: "Ponto de restauração",
   bcu_aberto: "Janela do BCU",
+  execucao: "Desinstalação direta pelo BCU",
   verificacao: "Conferência no registro",
 };
 
@@ -49,6 +51,8 @@ interface Props {
   etapas: EtapaDesinstalacao[];
   /** Resultados de "Verificar agora" enquanto a janela do BCU está aberta. */
   parciais: ResultadoDesinstalacao[];
+  /** Última linha do BCU no modo direto (`uninstall-log`). */
+  ultimaLinha: string | null;
   onFechar: () => void;
   onContinuarSemPonto: () => void;
   onVerificar: () => void;
@@ -59,6 +63,7 @@ export function PainelDesinstalacao({
   estado,
   etapas,
   parciais,
+  ultimaLinha,
   onFechar,
   onContinuarSemPonto,
   onVerificar,
@@ -83,7 +88,16 @@ export function PainelDesinstalacao({
           ))}
         </ul>
 
-        {estado.fase === "executando" && (
+        {estado.fase === "executando" && estado.modo === "direto" && (
+          <div className="mt-3 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">
+            <p>
+              O BCU está desinstalando sem janela. Se aparecer a janela de algum desinstalador, deixe o
+              BCU conduzi-la. Ao terminar, o Dex WinKit relê o registro para conferir o que saiu.
+            </p>
+            {ultimaLinha && <p className="mt-1 truncate font-mono text-slate-600">{ultimaLinha}</p>}
+          </div>
+        )}
+        {estado.fase === "executando" && estado.modo === "janela" && (
           <div className="mt-3 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">
             <p className="font-medium">Na janela do BCU:</p>
             <ol className="mt-1 list-decimal space-y-0.5 pl-4">
@@ -180,6 +194,11 @@ function ListaDeResultados({ resultados }: { resultados: ResultadoDesinstalacao[
 function DetalhesDaSimulacao({ preparo }: { preparo: PreparoDesinstalacao }) {
   return (
     <div className="mt-3 space-y-2 text-sm text-slate-700">
+      <p className="font-medium">
+        {preparo.modo === "direto"
+          ? "Modo direto: o BCU desinstala sem janela e sem limpar restos."
+          : "Modo janela: o BCU abre filtrado, e a desinstalação e os restos ficam com você."}
+      </p>
       <p>
         {preparo.pre_checagem ??
           "A simulação do BCU não rodou porque o BCU ainda não foi baixado nesta máquina."}

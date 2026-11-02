@@ -145,16 +145,22 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
   **janela do BCU filtrada nos apps** (o BCU não os marca: o usuário marca, desinstala e revisa os
   restos; se o ponto já foi criado aqui, recuse o que o BCU oferece) → ao fechar, o app
   **relê o registro** e mostra o que saiu ("Verificar novamente" repete a conferência).
+- **Modo direto** (escolhido no modal): no lugar da janela, roda
+  `BCU-console uninstall <lista> /U /Q /F=json` com a saída em streaming (evento `uninstall-log`).
+  Não há confirmação no BCU e **os restos não são limpos**. Itens protegidos forçados só pela
+  janela. O código de saída do BCU vai só para o log, e o resultado continua vindo do registro.
+  Limite de 30 min por app (até 4 h); ao estourar, a árvore de processos é encerrada.
 - **Simular (dry-run)**: roda só a validação e os comandos de leitura do BCU; não baixa nada, não
-  cria ponto e não abre o BCU. Mostra e grava no log as linhas de comando exatas.
-- **Nenhum código do app apaga arquivos ou chaves.** O console do BCU nunca recebe `/U` nem `/J`.
+  cria ponto e não desinstala. Mostra e grava no log as linhas de comando exatas.
+- **Nenhum código do app apaga arquivos ou chaves.** O console do BCU nunca recebe `/J`; `/U`
+  só no modo direto.
 - **BCU**: primeiro `<pasta do exe>\tools\bcu\`, senão `%LOCALAPPDATA%\DexWinKit\tools\bcu\6.3.0\`,
   baixado da release oficial com o SHA-256 do zip conferido antes de gravar. Como o exe do BCU
   não é assinado e roda elevado, **cada arquivo** é conferido contra um manifesto embutido
   (`src-tauri/src/bcu-6.3.0.sha256`) antes de cada uso; DLL/exe a mais na pasta impede o uso.
 - Log: `%LOCALAPPDATA%\DexWinKit\logs\uninstall-<data-hora>.log`; listas `.bcul` em
   `%LOCALAPPDATA%\DexWinKit\desinstalacoes\`.
-- Teste destrutivo só em VM: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
+- Roteiro de teste manual: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
 
 ## Segurança do webview
 
@@ -234,8 +240,8 @@ src-tauri/
 
 ## Roadmap
 
-Em andamento: instalação de apps (feito), desinstalador pelo BCU (etapa 1, com a janela do BCU;
-a etapa 2, modo direto com `/U` sem limpeza de restos, só depois de validar a etapa 1 em VM),
+Em andamento: instalação de apps (feito), desinstalador pelo BCU (etapa 1, com a janela do BCU,
+testada; etapa 2, modo direto sem limpeza de restos, implementada e aguardando teste real),
 ajustes do Windows que o usuário liga e desliga, detecção de drivers faltando (depois).
 
 ## Recomendado

@@ -380,6 +380,21 @@ exe, seguindo o roteiro seguro. Não houve teste de Restauração do Sistema.
   "Continuar sem ponto"): funcionaram como descrito no plano.
 - **Ainda sem teste:** comportamento sem o .NET 8 Desktop Runtime e restauração pelo ponto criado.
 
+## Etapa 2: modo direto (2026-11-01)
+
+Implementada depois da validação acima. O modo é escolhido no modal e fixado no plano.
+
+- **Comando:** `BCU-console uninstall <bcul> /U /Q /F=json`. O `/U` é obrigatório por pipe
+  (`ReadKey` quebra), e o `/F=json` deixa as mensagens em UTF-8 no stderr. **Nunca `/J`.**
+- **Antes de executar:** a lista conferida pela pré-checagem é regravada imediatamente antes, para
+  não usar um arquivo alterado no meio.
+- **Resultado:** o código de saída vai só para o log (sai 0 mesmo com falha) e o resultado vem da
+  releitura do registro.
+- **Protegidos forçados:** recusados no modo direto (sem confirmação no BCU, só pela janela).
+- **Limite:** 30 min por app, até 4 h; ao estourar, o `runner` encerra a árvore. O próprio BCU já
+  encerra desinstaladores silenciosos parados.
+- **Teste real:** pendente (passo 10 do roteiro).
+
 ## Arquivos do spike (fora do repositório)
 
 Pasta temporária da sessão:
