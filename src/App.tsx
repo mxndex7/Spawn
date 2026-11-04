@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import catalogoData from "./data/catalogo.json";
+import logoSpawn from "./assets/spawn-logo-light.svg";
 import type {
   AppEntry,
   Catalogo,
@@ -350,7 +351,9 @@ function App() {
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Spawn</h1>
+            <h1 className="sr-only">Spawn</h1>
+            {/* Logo clara: o app só tem tema claro. O nome acessível fica no h1 acima. */}
+            <img src={logoSpawn} alt="Spawn" className="h-8 w-auto" />
             <p className="text-xs text-slate-500">
               {secao === "instalar"
                 ? "Selecione os apps e instale tudo de uma vez, sempre na versão mais recente."
