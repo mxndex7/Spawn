@@ -17,7 +17,7 @@ pub const URL_ZIP: &str = "https://github.com/BCUninstaller/Bulk-Crap-Uninstalle
 pub const SHA256_ZIP: &str = "4bfa602517b0cd4e81519ae12f4fdb087625aa93f2fed5c99f5c049117ce5c17";
 const TAMANHO_ZIP: usize = 12_362_694;
 
-/// Hash de cada arquivo do zip. O exe do BCU não é assinado e roda elevado (o Dex WinKit roda
+/// Hash de cada arquivo do zip. O exe do BCU não é assinado e roda elevado (o Spawn roda
 /// como administrador), então a pasta inteira é conferida antes de cada uso: um DLL trocado ou
 /// acrescentado por outro processo do usuário seria carregado com privilégio de administrador.
 const MANIFESTO: &str = include_str!("bcu-6.3.0.sha256");
@@ -153,12 +153,12 @@ fn base_local() -> PathBuf {
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
-        .join("DexWinKit")
+        .join("Spawn")
         .join("tools")
         .join("bcu")
 }
 
-/// `%LOCALAPPDATA%\DexWinKit\tools\bcu\<versão>\` (cópia baixada pelo app).
+/// `%LOCALAPPDATA%\Spawn\tools\bcu\<versão>\` (cópia baixada pelo app).
 pub fn pasta_local() -> PathBuf {
     base_local().join(VERSAO)
 }
@@ -490,7 +490,7 @@ mod testes {
 
     impl PastaDeTeste {
         fn nova(nome: &str) -> Self {
-            let p = std::env::temp_dir().join(format!("dexkit-teste-bcu-{nome}-{}", std::process::id()));
+            let p = std::env::temp_dir().join(format!("spawn-teste-bcu-{nome}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&p);
             fs::create_dir_all(p.join("sub")).unwrap();
             fs::write(p.join("a.exe"), b"abc").unwrap();

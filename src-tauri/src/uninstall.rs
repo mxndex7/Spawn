@@ -211,8 +211,14 @@ pub fn motivo_protecao(nome: &str, publisher: Option<&str>) -> Option<&'static s
     if pub_l.starts_with("intel") || nome_l.starts_with("intel ") || nome_l.starts_with("intel(r)") {
         return Some("Driver ou software de hardware da Intel");
     }
+    // Nome exato ou "spawn <algo>": substring protegeria apps de terceiros (ex.: "Respawn").
+    let nome_t = nome_l.trim();
+    if nome_t == "spawn" || nome_t.starts_with("spawn ") {
+        return Some("O próprio Spawn");
+    }
+    // Instalações antigas, de quando o app se chamava Dex WinKit.
     if contem(&nome_l, "dex winkit") || contem(&nome_l, "dexwinkit") {
-        return Some("O próprio Dex WinKit");
+        return Some("O próprio Spawn (versão antiga: Dex WinKit)");
     }
     if contem(&nome_l, "bcuninstaller") || contem(&nome_l, "bulk crap uninstaller") {
         return Some("O BCU, usado por este desinstalador");
@@ -606,7 +612,7 @@ fn pasta_de_listas() -> PathBuf {
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
-        .join("DexWinKit")
+        .join("Spawn")
         .join("desinstalacoes")
 }
 
@@ -1022,6 +1028,8 @@ mod testes {
             ("AMD Chipset Software", Some("Advanced Micro Devices, Inc.")),
             ("Intel(R) Management Engine Components", Some("Intel Corporation")),
             ("Dex WinKit", None),
+            ("Spawn", None),
+            ("Spawn 0.1.0", None),
             ("BCUninstaller", Some("Marcin Szeniak")),
         ];
         for (nome, publisher) in protegidos {
@@ -1034,6 +1042,8 @@ mod testes {
             ("Microsoft Visual Studio Code", Some("Microsoft Corporation")),
             ("Paint.NET", Some("dotPDN LLC")),
             ("IntelliJ IDEA Community Edition 2026.2", Some("JetBrains s.r.o.")),
+            ("Respawn Launcher", None),
+            ("Spawnpoint Tool", None),
         ] {
             assert_eq!(motivo_protecao(nome, publisher), None, "{nome} não deveria ser protegido");
         }
@@ -1085,8 +1095,8 @@ mod testes {
 
     #[test]
     fn plano_de_dry_run_tem_os_comandos_exatos() {
-        let pasta = Path::new(r"C:\Users\x\AppData\Local\DexWinKit\tools\bcu\6.3.0");
-        let bcul = Path::new(r"C:\Users\x\AppData\Local\DexWinKit\desinstalacoes\uninstall-1.bcul");
+        let pasta = Path::new(r"C:\Users\x\AppData\Local\Spawn\tools\bcu\6.3.0");
+        let bcul = Path::new(r"C:\Users\x\AppData\Local\Spawn\desinstalacoes\uninstall-1.bcul");
         let com_ponto = comandos_do_plano(pasta, bcul, OpcaoPonto::Criar, Modo::Janela);
         assert_eq!(com_ponto.len(), 4);
         assert_eq!(com_ponto[0], format!(r"{}\BCU-console.exe list /F=json", pasta.display()));

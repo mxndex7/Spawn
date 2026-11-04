@@ -1,4 +1,4 @@
-# Dex WinKit
+# Spawn
 
 App Windows de pós-formatação, uso pessoal. Tauri v2 (Rust) + React + TypeScript + Tailwind v4.
 O usuário marca apps no catálogo e o backend instala em sequência via `winget`, com fallback
@@ -19,7 +19,7 @@ ao usuário em português.
   real desta máquina (só leitura)
 - `npm run tauri dev` — dev; abra o terminal **elevado** para testar instalações
 - `npm run tauri build -- --no-bundle` — release; embute o manifesto `requireAdministrator`
-  (só em release, ver `src-tauri/build.rs`). `DEXWINKIT_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
+  (só em release, ver `src-tauri/build.rs`). `SPAWN_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
 - Os pacotes npm `@tauri-apps/*` precisam estar na mesma minor dos crates (o CLI do Tauri
   recusa o build se não estiverem): hoje `api` 2.11.1 (não rodar `npm update`). O plugin de
   diálogo só existe no lado Rust (`tauri-plugin-dialog` 2.7.3); o pacote npm foi removido.
@@ -37,7 +37,7 @@ ao usuário em português.
   `install-log` {id, line}; interpreta códigos de saída (fonte citada no comentário).
 - `runner.rs` — único executor de processos: pipes + streaming (divide em `\r`/`\n`), timeout
   que mata a árvore (`taskkill /T /F`), cauda de 40 linhas, limite de ~4 eventos/s por app.
-- `perfil.rs` — perfis `.dexkit.json` (versão 1), `save_profile`/`load_profile`/`export_winget`.
+- `perfil.rs` — perfis `.spawn.json` (versão 1; os de antes da renomeação para Spawn continuam abrindo), `save_profile`/`load_profile`/`export_winget`.
   Embute `src/data/catalogo.json` via `include_str!` para resolver perfis.
 - `busca.rs` — `search_winget`: o `winget search` não tem JSON, então a tabela é interpretada por
   posição de coluna em **largura de exibição** (CJK = 2 colunas), achando o cabeçalho pela linha
@@ -51,7 +51,7 @@ ao usuário em português.
 - `validacao.rs` — regex de ids `^[A-Za-z0-9][A-Za-z0-9._+-]*$`: **todo id que chega de fora
   (perfil, frontend) passa por aqui antes de virar argumento**; argumentos vão sempre como
   itens separados ao `Command`, nunca como string de shell.
-- `log.rs` — um evento por linha com timestamp, em `%LOCALAPPDATA%\DexWinKit\logs\`.
+- `log.rs` — um evento por linha com timestamp, em `%LOCALAPPDATA%\Spawn\logs\`.
 - `uninstall.rs` — desinstalador: `list_installed_apps` lê as chaves Uninstall
   (HKLM 64/32 e HKCU, via `winreg`, atrás do trait `FonteRegistro` para testar com dados falsos),
   filtra sem nome/`SystemComponent=1`/`ParentKeyName`, esconde duplicatas e marca protegidos
@@ -65,7 +65,7 @@ ao usuário em português.
   (`hklm64`/`hklm32`/`hkcu`), validados em `interpretar_id`.
 - `bcu.rs` — BCU 6.3.0 (zip dependente do .NET 8): versão, URL e SHA-256 do zip fixos; manifesto
   `bcu-6.3.0.sha256` com o hash de cada arquivo, conferido antes de cada uso (exe não assinado e
-  roda elevado); procura em `<exe>\tools\bcu\` e depois `%LOCALAPPDATA%\DexWinKit\tools\bcu\6.3.0\`;
+  roda elevado); procura em `<exe>\tools\bcu\` e depois `%LOCALAPPDATA%\Spawn\tools\bcu\6.3.0\`;
   baixa com o `curl.exe`/`tar.exe` do System32. Usa o console para `list /F=json`,
   `uninstall <bcul> /N /F=json` (saída UTF-8 no stderr), conferindo o conjunto casado (falha
   fechada), e `uninstall <bcul> /U /Q /F=json` no modo direto. Detalhes em `docs/bcu-spike.md`.

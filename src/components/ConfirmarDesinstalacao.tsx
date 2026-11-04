@@ -38,7 +38,7 @@ export function ConfirmarDesinstalacao({ apps, forcados, onDesinstalar, onSimula
         </ul>
         <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           A desinstalação é <strong>irreversível</strong>; só o ponto de restauração permite voltar
-          atrás. Antes de qualquer coisa, o Dex WinKit confere a seleção com uma simulação do BCU.
+          atrás. Antes de qualquer coisa, o Spawn confere a seleção com uma simulação do BCU.
         </div>
         <fieldset className="mt-3 space-y-2 text-sm text-slate-700">
           <label className="flex items-start gap-2">

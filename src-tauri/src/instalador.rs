@@ -113,10 +113,10 @@ async fn choco_disponivel() -> bool {
 /// Tempo máximo por aplicativo, para um instalador travado não prender a fila.
 const LIMITE_PADRAO: Duration = Duration::from_secs(30 * 60);
 
-/// Em builds de debug, `DEXWINKIT_TIMEOUT_SEGUNDOS` reduz o limite (para testar o timeout).
+/// Em builds de debug, `SPAWN_TIMEOUT_SEGUNDOS` reduz o limite (para testar o timeout).
 fn limite_instalacao() -> Duration {
     #[cfg(debug_assertions)]
-    if let Some(s) = std::env::var("DEXWINKIT_TIMEOUT_SEGUNDOS")
+    if let Some(s) = std::env::var("SPAWN_TIMEOUT_SEGUNDOS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
     {

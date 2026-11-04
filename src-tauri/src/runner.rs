@@ -495,7 +495,7 @@ mod testes {
     #[cfg(windows)]
     #[tokio::test]
     async fn timeout_mata_o_processo_e_os_filhos() {
-        let marcador = std::env::temp_dir().join(format!("dexkit-filho-{}.txt", std::process::id()));
+        let marcador = std::env::temp_dir().join(format!("spawn-filho-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&marcador);
         // O pai cria um neto que gravaria o marcador após 5 s; o pai dorme 60 s.
         let script = format!(
@@ -516,7 +516,7 @@ mod testes {
 
     #[tokio::test]
     async fn falha_ao_iniciar_vira_erro() {
-        let r = executar("dexkit-programa-inexistente", &[], Duration::from_secs(5), |_| {}, |_| {}).await;
+        let r = executar("spawn-programa-inexistente", &[], Duration::from_secs(5), |_| {}, |_| {}).await;
         assert!(r.unwrap_err().contains("não foi possível executar"));
     }
 }

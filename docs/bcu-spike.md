@@ -176,20 +176,20 @@ Formato do `.bcul` usado no teste:
 <UninstallList xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Filters>
     <Filter>
-      <Name>DexWinKit spike</Name>
+      <Name>Spawn spike</Name>
       <Exclude>false</Exclude>
       <ComparisonEntries>
         <FilterCondition>
           <InvertResults>false</InvertResults>
           <ComparisonMethod>Equals</ComparisonMethod>
-          <FilterText>DexWinKit-Spike-Inexistente-7f3c9a1e</FilterText>
+          <FilterText>Spawn-Spike-Inexistente-7f3c9a1e</FilterText>
           <TargetPropertyId>DisplayName</TargetPropertyId>
           <Enabled>true</Enabled>
         </FilterCondition>
         <FilterCondition>
           <InvertResults>false</InvertResults>
           <ComparisonMethod>Equals</ComparisonMethod>
-          <FilterText>DexWinKit-Spike-Chave-Inexistente-7f3c9a1e</FilterText>
+          <FilterText>Spawn-Spike-Chave-Inexistente-7f3c9a1e</FilterText>
           <TargetPropertyId>RegistryKeyName</TargetPropertyId>
           <Enabled>true</Enabled>
         </FilterCondition>
@@ -270,7 +270,7 @@ Formato do `.bcul` usado no teste:
   em 2026-10-25). O BCU 6.3 e o `master` ainda miram `net8.0-windows10.0.18362.0`. Existem PRs abertos
   para migrar ao .NET 10, mas nenhum foi publicado.
 - **Elevação:** o manifesto embutido pede `requireAdministrator`. Iniciado sem elevação, falha com o
-  erro 740. O Dex WinKit já roda elevado em release, então não é um problema.
+  erro 740. O Spawn já roda elevado em release, então não é um problema.
 - **O BCU também está no winget:** `Klocman.BulkCrapUninstaller`, versão 6.3.0.0. Ele já está no
   catálogo do app (`bcuninstaller`).
 
@@ -371,7 +371,7 @@ exe, seguindo o roteiro seguro. Não houve teste de Restauração do Sistema.
 - **GUI aberta com `.bcul`:** só **filtra** a lista; **não marca** os itens, e o usuário precisa
   marcá-los. A UI do app passou a dizer isso.
 - **Ponto de restauração:** a GUI **oferece** criar outro antes de desinstalar. Decisão: o
-  Dex WinKit continua criando o dele (conferido pelo `SequenceNumber`, com a escolha no modal), e
+  Spawn continua criando o dele (conferido pelo `SequenceNumber`, com a escolha no modal), e
   o painel orienta a recusar o do BCU quando o nosso foi criado e a aceitar quando não foi.
 - **Primeira execução da GUI:** nenhum diálogo apareceu.
 - **Arquivos gravados pelo BCU na própria pasta:** nenhum que a conferência acusasse. Depois de

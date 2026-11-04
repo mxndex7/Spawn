@@ -14,7 +14,7 @@ const LIMITE: Duration = Duration::from_secs(5 * 60);
 const SCRIPT: &str = "$ErrorActionPreference = 'Stop'; \
 function Maximo { $p = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue); if ($p.Count -eq 0) { return 0 }; return ($p | Measure-Object -Property SequenceNumber -Maximum).Maximum }; \
 $antes = Maximo; \
-try { Checkpoint-Computer -Description 'Dex WinKit - antes de desinstalar' -RestorePointType APPLICATION_UNINSTALL -WarningVariable avisos -WarningAction SilentlyContinue } catch { Write-Output ('erro: ' + $_.Exception.Message) }; \
+try { Checkpoint-Computer -Description 'Spawn - antes de desinstalar' -RestorePointType APPLICATION_UNINSTALL -WarningVariable avisos -WarningAction SilentlyContinue } catch { Write-Output ('erro: ' + $_.Exception.Message) }; \
 foreach ($a in $avisos) { Write-Output ('aviso: ' + $a) }; \
 $depois = Maximo; \
 if ($depois -gt $antes) { Write-Output ('ponto criado: ' + $depois); exit 0 }; \

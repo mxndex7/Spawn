@@ -1,4 +1,4 @@
-# Dex WinKit
+# Spawn
 
 Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite (com um desinstalador pelo Bulk Crap
 Uninstaller, veja "Desinstalador"): selecione os apps desejados numa grid por categorias
@@ -46,8 +46,8 @@ App Installer pela Microsoft Store.
   **como administrador**; sem isso o app abre normalmente e mostra um banner avisando que
   não está elevado.
 - Para gerar um release sem o manifesto (por exemplo, para testar a CLI sem UAC):
-  `$env:DEXWINKIT_SEM_MANIFESTO_ADMIN = 1` antes de compilar.
-- Só em builds de debug: `DEXWINKIT_TIMEOUT_SEGUNDOS=<n>` reduz o limite de 30 minutos por
+  `$env:SPAWN_SEM_MANIFESTO_ADMIN = 1` antes de compilar.
+- Só em builds de debug: `SPAWN_TIMEOUT_SEGUNDOS=<n>` reduz o limite de 30 minutos por
   app, útil para testar o encerramento de instaladores travados.
 
 ### Progresso e timeout
@@ -110,7 +110,7 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
 
 ## Perfis
 
-- **Salvar perfil / Carregar perfil**: grava/lê a seleção em um arquivo `.dexkit.json`:
+- **Salvar perfil / Carregar perfil**: grava/lê a seleção em um arquivo `.spawn.json`:
 
   ```json
   {"versao":1,"nome":"Meu setup","criado_em":"2026-11-01T14:00:00Z",
@@ -121,6 +121,8 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
   "Personalizados" com o `winget_id` gravado no perfil. Como o arquivo é externo, ele é
   validado: versão suportada, `winget_id`/`choco_id` com `^[A-Za-z0-9][A-Za-z0-9._+-]*$` (não
   pode começar com `-`) e no máximo 500 apps.
+- Perfis antigos `.dexkit.json` (de quando o app se chamava Dex WinKit) continuam abrindo: o
+  formato é o mesmo e "Carregar perfil" aceita qualquer `.json`.
 - **Exportar para winget (.json)**: gera um arquivo no mesmo formato do `winget export`,
   só com os apps marcados, para usar em outra máquina com `winget import -i arquivo.json`.
 
@@ -135,7 +137,7 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
   `SystemComponent=1` ou com `ParentKeyName` (atualizações). Duplicatas (mesmo nome, versão e
   publisher) aparecem uma vez só, preferindo HKLM 64 > HKLM 32 > HKCU.
 - **Protegidos** (Visual C++ Redistributable, .NET, WebView2, Windows SDK, drivers/software da
-  NVIDIA, AMD e Intel, o próprio Dex WinKit e o BCU): aparecem travados; "Forçar" exige digitar
+  NVIDIA, AMD e Intel, o próprio Spawn e o BCU): aparecem travados; "Forçar" exige digitar
   FORÇAR, e o backend recusa protegidos que não vierem também na lista de forçados.
 - **Fluxo**: revisão no modal → o backend relê o registro e valida a seleção → confere o .NET 8
   Desktop Runtime (se faltar, a aba Instalar abre com ele marcado) → localiza/baixa o BCU → gera a
@@ -154,12 +156,14 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
   cria ponto e não desinstala. Mostra e grava no log as linhas de comando exatas.
 - **Nenhum código do app apaga arquivos ou chaves.** O console do BCU nunca recebe `/J`; `/U`
   só no modo direto.
-- **BCU**: primeiro `<pasta do exe>\tools\bcu\`, senão `%LOCALAPPDATA%\DexWinKit\tools\bcu\6.3.0\`,
+- **BCU**: primeiro `<pasta do exe>\tools\bcu\`, senão `%LOCALAPPDATA%\Spawn\tools\bcu\6.3.0\`,
   baixado da release oficial com o SHA-256 do zip conferido antes de gravar. Como o exe do BCU
   não é assinado e roda elevado, **cada arquivo** é conferido contra um manifesto embutido
   (`src-tauri/src/bcu-6.3.0.sha256`) antes de cada uso; DLL/exe a mais na pasta impede o uso.
-- Log: `%LOCALAPPDATA%\DexWinKit\logs\uninstall-<data-hora>.log`; listas `.bcul` em
-  `%LOCALAPPDATA%\DexWinKit\desinstalacoes\`.
+- Log: `%LOCALAPPDATA%\Spawn\logs\uninstall-<data-hora>.log`; listas `.bcul` em
+  `%LOCALAPPDATA%\Spawn\desinstalacoes\`.
+- A pasta antiga `%LOCALAPPDATA%\DexWinKit\` (do nome anterior do app) não é mais usada e pode
+  ser removida manualmente; o BCU é baixado de novo na pasta nova.
 - Roteiro de teste manual: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
 
 ## Segurança do webview
@@ -178,16 +182,16 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
 ## Linha de comando
 
 ```
-dex-winkit.exe [--perfil <arquivo>] [--auto] [--dry-run] [--log <arquivo>] [--fechar-ao-final] [--help]
+spawn.exe [--perfil <arquivo>] [--auto] [--dry-run] [--log <arquivo>] [--fechar-ao-final] [--help]
 ```
 
 | Uso | Efeito |
 | --- | --- |
-| `--perfil x.dexkit.json` | abre a interface com o perfil marcado |
-| `--perfil x.dexkit.json --auto` | abre a interface e já inicia a instalação |
+| `--perfil x.spawn.json` | abre a interface com o perfil marcado |
+| `--perfil x.spawn.json --auto` | abre a interface e já inicia a instalação |
 | `... --auto --fechar-ao-final` | fecha o app ao terminar |
-| `--perfil x.dexkit.json --dry-run` | valida o perfil, imprime/loga o plano e sai (nada é instalado) |
-| `--log arquivo.log` | log neste arquivo (padrão: `%LOCALAPPDATA%\DexWinKit\logs\<data-hora>.log`) |
+| `--perfil x.spawn.json --dry-run` | valida o perfil, imprime/loga o plano e sai (nada é instalado) |
+| `--log arquivo.log` | log neste arquivo (padrão: `%LOCALAPPDATA%\Spawn\logs\<data-hora>.log`) |
 
 Códigos de saída: `0` tudo ok ou já instalado · `1` ao menos um app falhou · `2` perfil
 inválido/ilegível (ou argumentos inválidos) · `3` winget indisponível (com `--auto`).
@@ -196,7 +200,7 @@ O exe é de interface gráfica, então o PowerShell não espera por ele. Para le
 código de saída:
 
 ```powershell
-$p = Start-Process .\dex-winkit.exe -ArgumentList '--perfil','x.dexkit.json','--dry-run' -Wait -PassThru
+$p = Start-Process .\spawn.exe -ArgumentList '--perfil','x.spawn.json','--dry-run' -Wait -PassThru
 $p.ExitCode
 ```
 
@@ -228,7 +232,7 @@ src-tauri/
   src/lib.rs             montagem do app Tauri e comandos check_winget, is_elevated, get_startup
   src/instalador.rs      install_apps: winget -> choco, eventos install-progress / install-log
   src/runner.rs          execução de processos: streaming, timeout, taskkill da árvore
-  src/perfil.rs          perfis .dexkit.json, save/load_profile, export_winget
+  src/perfil.rs          perfis .spawn.json, save/load_profile, export_winget
   src/uninstall.rs       list_installed_apps, prepare/run/verify_uninstall, proteção, .bcul
   src/bcu.rs             BCU: localização, download com hash, manifesto, list e dry-run do console
   src/bcu-6.3.0.sha256   SHA-256 de cada arquivo do BCU 6.3.0

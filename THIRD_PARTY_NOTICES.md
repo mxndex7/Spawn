@@ -2,7 +2,7 @@
 
 ## Bulk Crap Uninstaller (BCU)
 
-O desinstalador do Dex WinKit usa o **Bulk Crap Uninstaller** como motor de desinstalação e de
+O desinstalador do Spawn usa o **Bulk Crap Uninstaller** como motor de desinstalação e de
 revisão de restos.
 
 - Projeto: https://www.bcuninstaller.com, código em https://github.com/BCUninstaller/Bulk-Crap-Uninstaller
@@ -13,8 +13,8 @@ revisão de restos.
   (SHA-256 `4bfa602517b0cd4e81519ae12f4fdb087625aa93f2fed5c99f5c049117ce5c17`).
 
 **O binário do BCU não faz parte deste repositório.** O app o procura em `<pasta do exe>\tools\bcu\`
-ou o baixa da release oficial para `%LOCALAPPDATA%\DexWinKit\tools\bcu\6.3.0\`, conferindo o hash
-do zip e de cada arquivo extraído. O Dex WinKit não modifica o BCU: só o executa.
+ou o baixa da release oficial para `%LOCALAPPDATA%\Spawn\tools\bcu\6.3.0\`, conferindo o hash
+do zip e de cada arquivo extraído. O Spawn não modifica o BCU: só o executa.
 
 O pacote do BCU traz componentes de terceiros com licenças próprias, distribuídos pelo projeto
 BCU junto com o programa.

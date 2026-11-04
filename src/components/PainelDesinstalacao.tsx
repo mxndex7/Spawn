@@ -92,7 +92,7 @@ export function PainelDesinstalacao({
           <div className="mt-3 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">
             <p>
               O BCU está desinstalando sem janela. Se aparecer a janela de algum desinstalador, deixe o
-              BCU conduzi-la. Ao terminar, o Dex WinKit relê o registro para conferir o que saiu.
+              BCU conduzi-la. Ao terminar, o Spawn relê o registro para conferir o que saiu.
             </p>
             {ultimaLinha && <p className="mt-1 truncate font-mono text-slate-600">{ultimaLinha}</p>}
           </div>
@@ -105,13 +105,13 @@ export function PainelDesinstalacao({
               <li>Clique em desinstalar e confirme.</li>
               <li>
                 {pontoCriado
-                  ? "Se o BCU oferecer criar um ponto de restauração, recuse: o Dex WinKit já criou um."
-                  : "Se o BCU oferecer criar um ponto de restauração, aceite: o Dex WinKit não criou nenhum."}
+                  ? "Se o BCU oferecer criar um ponto de restauração, recuse: o Spawn já criou um."
+                  : "Se o BCU oferecer criar um ponto de restauração, aceite: o Spawn não criou nenhum."}
               </li>
               <li>Revise os restos e remova só o que for claramente dos apps.</li>
             </ol>
             <p className="mt-1">
-              Ao fechar a janela, o Dex WinKit relê o registro para conferir o que saiu. Se ela fechar
+              Ao fechar a janela, o Spawn relê o registro para conferir o que saiu. Se ela fechar
               antes da hora, use "Verificar agora".
             </p>
           </div>
