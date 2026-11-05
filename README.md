@@ -1,6 +1,7 @@
-# Dex WinKit
+# Spawn
 
-Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite: selecione os apps desejados numa grid por categorias
+Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite (com um desinstalador pelo Bulk Crap
+Uninstaller, veja "Desinstalador"): selecione os apps desejados numa grid por categorias
 e instale tudo de uma vez, sempre na versão mais recente, via `winget` (com fallback para
 Chocolatey). Nenhum instalador de terceiros é hospedado ou redistribuído — tudo é buscado
 diretamente da fonte oficial no momento da instalação.
@@ -45,8 +46,8 @@ App Installer pela Microsoft Store.
   **como administrador**; sem isso o app abre normalmente e mostra um banner avisando que
   não está elevado.
 - Para gerar um release sem o manifesto (por exemplo, para testar a CLI sem UAC):
-  `$env:DEXWINKIT_SEM_MANIFESTO_ADMIN = 1` antes de compilar.
-- Só em builds de debug: `DEXWINKIT_TIMEOUT_SEGUNDOS=<n>` reduz o limite de 30 minutos por
+  `$env:SPAWN_SEM_MANIFESTO_ADMIN = 1` antes de compilar.
+- Só em builds de debug: `SPAWN_TIMEOUT_SEGUNDOS=<n>` reduz o limite de 30 minutos por
   app, útil para testar o encerramento de instaladores travados.
 
 ### Progresso e timeout
@@ -109,7 +110,7 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
 
 ## Perfis
 
-- **Salvar perfil / Carregar perfil**: grava/lê a seleção em um arquivo `.dexkit.json`:
+- **Salvar perfil / Carregar perfil**: grava/lê a seleção em um arquivo `.spawn.json`:
 
   ```json
   {"versao":1,"nome":"Meu setup","criado_em":"2026-11-01T14:00:00Z",
@@ -120,8 +121,50 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
   "Personalizados" com o `winget_id` gravado no perfil. Como o arquivo é externo, ele é
   validado: versão suportada, `winget_id`/`choco_id` com `^[A-Za-z0-9][A-Za-z0-9._+-]*$` (não
   pode começar com `-`) e no máximo 500 apps.
+- Perfis antigos `.dexkit.json` (de quando o app se chamava Dex WinKit) continuam abrindo: o
+  formato é o mesmo e "Carregar perfil" aceita qualquer `.json`.
 - **Exportar para winget (.json)**: gera um arquivo no mesmo formato do `winget export`,
   só com os apps marcados, para usar em outra máquina com `winget import -i arquivo.json`.
+
+## Desinstalador
+
+Aba **Desinstalar** (só com o app elevado). O motor é o
+[Bulk Crap Uninstaller](https://www.bcuninstaller.com) 6.3 (Apache 2.0, ver
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)); a investigação que levou a este desenho está em
+[docs/bcu-spike.md](docs/bcu-spike.md).
+
+- **Lista**: chaves `Uninstall` de HKLM (64 e 32 bits) e HKCU, sem entradas sem nome, com
+  `SystemComponent=1` ou com `ParentKeyName` (atualizações). Duplicatas (mesmo nome, versão e
+  publisher) aparecem uma vez só, preferindo HKLM 64 > HKLM 32 > HKCU.
+- **Protegidos** (Visual C++ Redistributable, .NET, WebView2, Windows SDK, drivers/software da
+  NVIDIA, AMD e Intel, o próprio Spawn e o BCU): aparecem travados; "Forçar" exige digitar
+  FORÇAR, e o backend recusa protegidos que não vierem também na lista de forçados.
+- **Fluxo**: revisão no modal → o backend relê o registro e valida a seleção → confere o .NET 8
+  Desktop Runtime (se faltar, a aba Instalar abre com ele marcado) → localiza/baixa o BCU → gera a
+  lista `.bcul` (um filtro por app, pela subchave do registro) → **simulação do BCU** (`/N`) que
+  aborta se o conjunto casado não for exatamente o selecionado → ponto de restauração (se ele não
+  for criado, por limite de 24 h ou Restauração desativada, o app pergunta se continua) → abre a
+  **janela do BCU filtrada nos apps** (o BCU não os marca: o usuário marca, desinstala e revisa os
+  restos; se o ponto já foi criado aqui, recuse o que o BCU oferece) → ao fechar, o app
+  **relê o registro** e mostra o que saiu ("Verificar novamente" repete a conferência).
+- **Modo direto** (escolhido no modal): no lugar da janela, roda
+  `BCU-console uninstall <lista> /U /Q /F=json` com a saída em streaming (evento `uninstall-log`).
+  Não há confirmação no BCU e **os restos não são limpos**. Itens protegidos forçados só pela
+  janela. O código de saída do BCU vai só para o log, e o resultado continua vindo do registro.
+  Limite de 30 min por app (até 4 h); ao estourar, a árvore de processos é encerrada.
+- **Simular (dry-run)**: roda só a validação e os comandos de leitura do BCU; não baixa nada, não
+  cria ponto e não desinstala. Mostra e grava no log as linhas de comando exatas.
+- **Nenhum código do app apaga arquivos ou chaves.** O console do BCU nunca recebe `/J`; `/U`
+  só no modo direto.
+- **BCU**: primeiro `<pasta do exe>\tools\bcu\`, senão `%LOCALAPPDATA%\Spawn\tools\bcu\6.3.0\`,
+  baixado da release oficial com o SHA-256 do zip conferido antes de gravar. Como o exe do BCU
+  não é assinado e roda elevado, **cada arquivo** é conferido contra um manifesto embutido
+  (`src-tauri/src/bcu-6.3.0.sha256`) antes de cada uso; DLL/exe a mais na pasta impede o uso.
+- Log: `%LOCALAPPDATA%\Spawn\logs\uninstall-<data-hora>.log`; listas `.bcul` em
+  `%LOCALAPPDATA%\Spawn\desinstalacoes\`.
+- A pasta antiga `%LOCALAPPDATA%\DexWinKit\` (do nome anterior do app) não é mais usada e pode
+  ser removida manualmente; o BCU é baixado de novo na pasta nova.
+- Roteiro de teste manual: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
 
 ## Segurança do webview
 
@@ -139,16 +182,16 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
 ## Linha de comando
 
 ```
-dex-winkit.exe [--perfil <arquivo>] [--auto] [--dry-run] [--log <arquivo>] [--fechar-ao-final] [--help]
+spawn.exe [--perfil <arquivo>] [--auto] [--dry-run] [--log <arquivo>] [--fechar-ao-final] [--help]
 ```
 
 | Uso | Efeito |
 | --- | --- |
-| `--perfil x.dexkit.json` | abre a interface com o perfil marcado |
-| `--perfil x.dexkit.json --auto` | abre a interface e já inicia a instalação |
+| `--perfil x.spawn.json` | abre a interface com o perfil marcado |
+| `--perfil x.spawn.json --auto` | abre a interface e já inicia a instalação |
 | `... --auto --fechar-ao-final` | fecha o app ao terminar |
-| `--perfil x.dexkit.json --dry-run` | valida o perfil, imprime/loga o plano e sai (nada é instalado) |
-| `--log arquivo.log` | log neste arquivo (padrão: `%LOCALAPPDATA%\DexWinKit\logs\<data-hora>.log`) |
+| `--perfil x.spawn.json --dry-run` | valida o perfil, imprime/loga o plano e sai (nada é instalado) |
+| `--log arquivo.log` | log neste arquivo (padrão: `%LOCALAPPDATA%\Spawn\logs\<data-hora>.log`) |
 
 Códigos de saída: `0` tudo ok ou já instalado · `1` ao menos um app falhou · `2` perfil
 inválido/ilegível (ou argumentos inválidos) · `3` winget indisponível (com `--auto`).
@@ -157,7 +200,7 @@ O exe é de interface gráfica, então o PowerShell não espera por ele. Para le
 código de saída:
 
 ```powershell
-$p = Start-Process .\dex-winkit.exe -ArgumentList '--perfil','x.dexkit.json','--dry-run' -Wait -PassThru
+$p = Start-Process .\spawn.exe -ArgumentList '--perfil','x.spawn.json','--dry-run' -Wait -PassThru
 $p.ExitCode
 ```
 
@@ -176,8 +219,10 @@ npm run tauri build
 ```
 src/                     frontend React + TS
   data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id)
-  components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners
-  App.tsx                orquestra abas, seleção, filtro, perfis e instalação
+  components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners,
+                         aba Desinstalar (Desinstalador, ConfirmarDesinstalacao, ConfirmarForcar,
+                         PainelDesinstalacao)
+  App.tsx                seções Instalar | Desinstalar, abas, seleção, filtro, perfis e instalação
 scripts/
   validar-catalogo.mjs   npm run catalogo:validar (winget show / choco search)
 src-tauri/
@@ -187,7 +232,11 @@ src-tauri/
   src/lib.rs             montagem do app Tauri e comandos check_winget, is_elevated, get_startup
   src/instalador.rs      install_apps: winget -> choco, eventos install-progress / install-log
   src/runner.rs          execução de processos: streaming, timeout, taskkill da árvore
-  src/perfil.rs          perfis .dexkit.json, save/load_profile, export_winget
+  src/perfil.rs          perfis .spawn.json, save/load_profile, export_winget
+  src/uninstall.rs       list_installed_apps, prepare/run/verify_uninstall, proteção, .bcul
+  src/bcu.rs             BCU: localização, download com hash, manifesto, list e dry-run do console
+  src/bcu-6.3.0.sha256   SHA-256 de cada arquivo do BCU 6.3.0
+  src/restauracao.rs     ponto de restauração (Checkpoint-Computer)
   src/cli.rs             argumentos, --dry-run, estado do --auto
   src/console.rs         AttachConsole para imprimir no terminal
   src/{log,tempo,validacao,saida,elevacao}.rs
@@ -195,8 +244,9 @@ src-tauri/
 
 ## Roadmap
 
-Em andamento: instalação de apps (feito), ajustes do Windows que o usuário liga e
-desliga (próximo), detecção de drivers faltando (depois).
+Em andamento: instalação de apps (feito), desinstalador pelo BCU (etapa 1, com a janela do BCU,
+testada; etapa 2, modo direto sem limpeza de restos, implementada e aguardando teste real),
+ajustes do Windows que o usuário liga e desliga, detecção de drivers faltando (depois).
 
 ## Recomendado
 

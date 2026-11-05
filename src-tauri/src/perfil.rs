@@ -1,4 +1,4 @@
-//! Perfis de seleção (`.dexkit.json`) e exportação para `winget import`.
+//! Perfis de seleção (`.spawn.json`) e exportação para `winget import`.
 //!
 //! O perfil vem de um arquivo externo, então tudo é validado antes de virar argumento de
 //! linha de comando (veja `validacao`).
@@ -186,13 +186,18 @@ pub fn resolver(perfil: &Perfil) -> PerfilCarregado {
     resolver_com(perfil, catalogo_embutido())
 }
 
-/// Nome do perfil a partir do arquivo: `meu.dexkit.json` -> `meu`.
+/// Nome do perfil a partir do arquivo: `meu.spawn.json` -> `meu`. Também aceita a extensão
+/// legada `.dexkit.json` (perfis salvos quando o app se chamava Dex WinKit).
 fn nome_pelo_arquivo(caminho: &Path) -> String {
     let base = caminho
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let base = base.strip_suffix(".dexkit").unwrap_or(&base).trim();
+    let base = base
+        .strip_suffix(".spawn")
+        .or_else(|| base.strip_suffix(".dexkit"))
+        .unwrap_or(&base)
+        .trim();
     if base.is_empty() { "Perfil".into() } else { base.to_string() }
 }
 
@@ -236,14 +241,14 @@ pub async fn save_profile(
     validar_apps_para_salvar(&apps)?;
     let pedido = Pedido {
         titulo: "Salvar perfil",
-        filtro_nome: "Perfil Dex WinKit",
+        filtro_nome: "Perfil Spawn",
         extensoes: &["json"],
-        nome_sugerido: Some("perfil.dexkit.json"),
+        nome_sugerido: Some("perfil.spawn.json"),
     };
     let Some(caminho) = dialogos::escolher_para_salvar(&app, &window, pedido).await? else {
         return Ok(Desfecho::Cancelado);
     };
-    let caminho = dialogos::garantir_extensao(caminho, ".dexkit.json");
+    let caminho = dialogos::garantir_extensao(caminho, ".spawn.json");
     salvar_em(&caminho, nome, apps)?;
     Ok(Desfecho::Concluido { valor: dialogos::texto_do_caminho(&caminho) })
 }
@@ -257,7 +262,7 @@ pub async fn load_profile(
 ) -> Result<Desfecho<PerfilCarregado>, String> {
     let pedido = Pedido {
         titulo: "Carregar perfil",
-        filtro_nome: "Perfil Dex WinKit",
+        filtro_nome: "Perfil Spawn",
         extensoes: &["json"],
         nome_sugerido: None,
     };
@@ -488,9 +493,9 @@ mod testes {
 
     #[test]
     fn salvar_e_carregar_de_volta() {
-        let pasta = std::env::temp_dir().join(format!("dexkit-teste-perfil-{}", std::process::id()));
+        let pasta = std::env::temp_dir().join(format!("spawn-teste-perfil-{}", std::process::id()));
         fs::create_dir_all(&pasta).unwrap();
-        let arquivo = pasta.join("meu setup.dexkit.json");
+        let arquivo = pasta.join("meu setup.spawn.json");
         let apps = vec![AppDoPerfil {
             id: "npp".into(),
             nome: "Notepad++".into(),
@@ -512,11 +517,31 @@ mod testes {
     }
 
     #[test]
+    fn perfil_legado_dexkit_continua_abrindo() {
+        assert_eq!(nome_pelo_arquivo(Path::new(r"C:\x\meu.spawn.json")), "meu");
+        assert_eq!(nome_pelo_arquivo(Path::new(r"C:\x\meu.dexkit.json")), "meu");
+        assert_eq!(nome_pelo_arquivo(Path::new(r"C:\x\meu.json")), "meu");
+        assert_eq!(nome_pelo_arquivo(Path::new(r"C:\x\.spawn.json")), "Perfil");
+
+        // Arquivo .dexkit.json salvo pela versão antiga: mesmo formato (versão 1), carrega igual.
+        let pasta = std::env::temp_dir().join(format!("spawn-teste-legado-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        let arquivo = pasta.join("antigo.dexkit.json");
+        let apps = vec![AppDoPerfil { id: "vlc".into(), nome: "VLC".into(), winget_id: "VideoLAN.VLC".into(), choco_id: None }];
+        salvar_em(&arquivo, None, apps.clone()).unwrap();
+        let lido = ler_arquivo(&arquivo).unwrap();
+        assert_eq!(lido.nome, "antigo");
+        assert_eq!(lido.versao, VERSAO_SUPORTADA);
+        assert_eq!(lido.apps, apps);
+        let _ = fs::remove_dir_all(&pasta);
+    }
+
+    #[test]
     fn app_da_busca_volta_do_perfil_como_customizado() {
         // Chave `winget:<id>` (apps adicionados pela busca): o `:` só vale nesse prefixo.
-        let pasta = std::env::temp_dir().join(format!("dexkit-teste-busca-{}", std::process::id()));
+        let pasta = std::env::temp_dir().join(format!("spawn-teste-busca-{}", std::process::id()));
         fs::create_dir_all(&pasta).unwrap();
-        let arquivo = pasta.join("busca.dexkit.json");
+        let arquivo = pasta.join("busca.spawn.json");
         let apps = vec![
             AppDoPerfil { id: "vlc".into(), nome: "VLC antigo".into(), winget_id: "Velho.VLC".into(), choco_id: None },
             AppDoPerfil {
@@ -546,7 +571,7 @@ mod testes {
 
     #[test]
     fn salvar_nao_grava_perfil_invalido() {
-        let arquivo = std::env::temp_dir().join(format!("dexkit-invalido-{}.json", std::process::id()));
+        let arquivo = std::env::temp_dir().join(format!("spawn-invalido-{}.json", std::process::id()));
         let apps = vec![AppDoPerfil { id: "x".into(), nome: "X".into(), winget_id: "--foo".into(), choco_id: None }];
         assert!(salvar_em(&arquivo, None, apps).is_err());
         assert!(!arquivo.exists());
@@ -611,14 +636,14 @@ mod testes {
 
     #[test]
     fn grava_o_export_no_caminho_dado() {
-        let arquivo = std::env::temp_dir().join(format!("dexkit-export-{}.json", std::process::id()));
+        let arquivo = std::env::temp_dir().join(format!("spawn-export-{}.json", std::process::id()));
         gravar_export(&arquivo, &["Git.Git".to_string()], "1.29.380").unwrap();
         let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(&arquivo).unwrap()).unwrap();
         assert_eq!(v["Sources"][0]["Packages"][0]["PackageIdentifier"], "Git.Git");
         assert_eq!(v["WinGetVersion"], "1.29.380");
         let _ = fs::remove_file(&arquivo);
         // Pasta inexistente: erro claro em vez de pânico.
-        let ruim = std::env::temp_dir().join("dexkit-pasta-inexistente").join("x.json");
+        let ruim = std::env::temp_dir().join("spawn-pasta-inexistente").join("x.json");
         assert!(gravar_export(&ruim, &["Git.Git".to_string()], "1").unwrap_err().contains("não foi possível gravar"));
     }
 

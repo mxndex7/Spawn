@@ -8,17 +8,17 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 pub const AJUDA: &str = "\
-Dex WinKit - instalador de apps pós-formatação (winget, com fallback para Chocolatey)
+Spawn - instalador de apps pós-formatação (winget, com fallback para Chocolatey)
 
 USO:
-  dex-winkit.exe [opções]
+  spawn.exe [opções]
 
 OPÇÕES:
-  --perfil <arquivo>   Abre a interface com os apps do perfil (.dexkit.json) já marcados
+  --perfil <arquivo>   Abre a interface com os apps do perfil (.spawn.json) já marcados
   --auto               Com --perfil: inicia a instalação assim que a janela abre
   --dry-run            Com --perfil: valida o perfil, imprime o plano e sai sem instalar
   --log <arquivo>      Grava o log neste arquivo
-                       (padrão: %LOCALAPPDATA%\\DexWinKit\\logs\\<data-hora>.log)
+                       (padrão: %LOCALAPPDATA%\\Spawn\\logs\\<data-hora>.log)
   --fechar-ao-final    Com --auto: fecha o app quando a instalação terminar
   --help, -h           Mostra esta ajuda
 
@@ -29,7 +29,7 @@ CÓDIGOS DE SAÍDA:
   3  winget indisponível
 
 Observação: o programa é de interface gráfica; para esperar o resultado e ler o código de
-saída no PowerShell use: (Start-Process .\\dex-winkit.exe -ArgumentList '--perfil','x.dexkit.json','--dry-run' -Wait -PassThru).ExitCode
+saída no PowerShell use: (Start-Process .\\spawn.exe -ArgumentList '--perfil','x.spawn.json','--dry-run' -Wait -PassThru).ExitCode
 ";
 
 #[derive(Debug, Default, PartialEq, Eq, Clone)]
@@ -179,7 +179,7 @@ pub fn preparar(
     elevado: bool,
     saida_: &mut Saida<'_>,
 ) -> Inicio {
-    saida_.logger.registrar(&format!("Dex WinKit iniciado (CLI): {args:?}"));
+    saida_.logger.registrar(&format!("Spawn iniciado (CLI): {args:?}"));
 
     let perfil = match &args.perfil {
         Some(caminho) => match perfil::ler_arquivo(caminho) {
@@ -245,16 +245,16 @@ mod testes {
 
     #[test]
     fn interpreta_combinacao_completa() {
-        let a = args(&["--perfil", "x.dexkit.json", "--auto", "--fechar-ao-final", "--log", "l.log"]).unwrap();
-        assert_eq!(a.perfil, Some(PathBuf::from("x.dexkit.json")));
+        let a = args(&["--perfil", "x.spawn.json", "--auto", "--fechar-ao-final", "--log", "l.log"]).unwrap();
+        assert_eq!(a.perfil, Some(PathBuf::from("x.spawn.json")));
         assert_eq!(a.log, Some(PathBuf::from("l.log")));
         assert!(a.auto && a.fechar_ao_final && !a.dry_run && !a.ajuda);
     }
 
     #[test]
     fn aceita_forma_com_igual_e_caminhos_com_espaco() {
-        let a = args(&["--perfil=C:\\meus perfis\\a b.dexkit.json", "--dry-run"]).unwrap();
-        assert_eq!(a.perfil, Some(PathBuf::from("C:\\meus perfis\\a b.dexkit.json")));
+        let a = args(&["--perfil=C:\\meus perfis\\a b.spawn.json", "--dry-run"]).unwrap();
+        assert_eq!(a.perfil, Some(PathBuf::from("C:\\meus perfis\\a b.spawn.json")));
         assert!(a.dry_run);
     }
 
@@ -292,12 +292,12 @@ mod testes {
 
     impl Cenario {
         fn novo(nome: &str) -> Self {
-            let pasta = std::env::temp_dir().join(format!("dexkit-cli-{nome}-{}", std::process::id()));
+            let pasta = std::env::temp_dir().join(format!("spawn-cli-{nome}-{}", std::process::id()));
             fs::create_dir_all(&pasta).unwrap();
             Self { pasta }
         }
         fn perfil(&self, conteudo: &str) -> PathBuf {
-            let p = self.pasta.join("p.dexkit.json");
+            let p = self.pasta.join("p.spawn.json");
             fs::write(&p, conteudo).unwrap();
             p
         }

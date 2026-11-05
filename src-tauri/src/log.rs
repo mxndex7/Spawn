@@ -19,13 +19,17 @@ impl Logger {
         }
     }
 
-    /// `%LOCALAPPDATA%\DexWinKit\logs\<timestamp>.log`
+    /// `%LOCALAPPDATA%\Spawn\logs\<timestamp>.log`
     pub fn padrao() -> Self {
+        Self::na_pasta_padrao(&format!("{}.log", DataHora::agora_local().para_arquivo()))
+    }
+
+    /// `%LOCALAPPDATA%\Spawn\logs\<nome>` (ex.: `uninstall-<timestamp>.log`).
+    pub fn na_pasta_padrao(nome: &str) -> Self {
         let base = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
-        let nome = format!("{}.log", DataHora::agora_local().para_arquivo());
-        Self::novo(base.join("DexWinKit").join("logs").join(nome))
+        Self::novo(base.join("Spawn").join("logs").join(nome))
     }
 
     pub fn caminho(&self) -> &Path {
@@ -65,7 +69,7 @@ mod testes {
 
     #[test]
     fn escreve_um_evento_por_linha_com_timestamp() {
-        let pasta = std::env::temp_dir().join(format!("dexkit-teste-log-{}", std::process::id()));
+        let pasta = std::env::temp_dir().join(format!("spawn-teste-log-{}", std::process::id()));
         let caminho = pasta.join("sub").join("t.log");
         let log = Logger::novo(caminho.clone());
         assert!(!caminho.exists(), "o arquivo só deve nascer no 1º registro");

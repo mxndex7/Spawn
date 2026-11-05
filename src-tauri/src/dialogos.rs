@@ -79,7 +79,7 @@ pub async fn escolher_para_salvar(
     escolhido.map(converter).transpose()
 }
 
-/// Se o usuário digitou um nome sem extensão, acrescenta `sufixo` (ex.: `.dexkit.json`).
+/// Se o usuário digitou um nome sem extensão, acrescenta `sufixo` (ex.: `.spawn.json`).
 pub fn garantir_extensao(caminho: PathBuf, sufixo: &str) -> PathBuf {
     if caminho.extension().is_some() {
         return caminho;
@@ -113,16 +113,16 @@ mod testes {
     #[test]
     fn acrescenta_extensao_so_quando_falta() {
         assert_eq!(
-            garantir_extensao(PathBuf::from(r"C:\x\meu"), ".dexkit.json"),
-            PathBuf::from(r"C:\x\meu.dexkit.json")
+            garantir_extensao(PathBuf::from(r"C:\x\meu"), ".spawn.json"),
+            PathBuf::from(r"C:\x\meu.spawn.json")
         );
         assert_eq!(
-            garantir_extensao(PathBuf::from(r"C:\x\meu.json"), ".dexkit.json"),
+            garantir_extensao(PathBuf::from(r"C:\x\meu.json"), ".spawn.json"),
             PathBuf::from(r"C:\x\meu.json")
         );
         assert_eq!(
-            garantir_extensao(PathBuf::from(r"C:\x\meu.dexkit.json"), ".dexkit.json"),
-            PathBuf::from(r"C:\x\meu.dexkit.json")
+            garantir_extensao(PathBuf::from(r"C:\x\meu.spawn.json"), ".spawn.json"),
+            PathBuf::from(r"C:\x\meu.spawn.json")
         );
     }
 }

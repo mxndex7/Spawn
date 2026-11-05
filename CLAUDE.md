@@ -1,8 +1,9 @@
-# Dex WinKit
+# Spawn
 
 App Windows de pós-formatação, uso pessoal. Tauri v2 (Rust) + React + TypeScript + Tailwind v4.
 O usuário marca apps no catálogo e o backend instala em sequência via `winget`, com fallback
-para Chocolatey. Comentários e mensagens ao usuário em português.
+para Chocolatey. A aba Desinstalar usa o Bulk Crap Uninstaller (BCU). Comentários e mensagens
+ao usuário em português.
 
 ## Comandos
 
@@ -14,14 +15,20 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
   `-- --ids A.B,C.D` para rodadas rápidas ou candidatos). **Nunca inventar `winget_id`:** só
   entra no catálogo o que o winget confirmar; `choco_id` é opcional (na dúvida, omitir).
 - `cargo test busca_real -- --ignored` — teste do `search_winget` contra o winget real (usa rede)
+- `cargo test lista_real -- --ignored --nocapture` — listagem do desinstalador contra o registro
+  real desta máquina (só leitura)
 - `npm run tauri dev` — dev; abra o terminal **elevado** para testar instalações
 - `npm run tauri build -- --no-bundle` — release; embute o manifesto `requireAdministrator`
-  (só em release, ver `src-tauri/build.rs`). `DEXWINKIT_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
+  (só em release, ver `src-tauri/build.rs`). `SPAWN_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
 - Os pacotes npm `@tauri-apps/*` precisam estar na mesma minor dos crates (o CLI do Tauri
   recusa o build se não estiverem): hoje `api` 2.11.1 (não rodar `npm update`). O plugin de
   diálogo só existe no lado Rust (`tauri-plugin-dialog` 2.7.3); o pacote npm foi removido.
 - Nunca rodar instalações reais para testar: usar `winget --version`, `--dry-run`, ids
   inexistentes ou scripts PowerShell inofensivos.
+- **Desinstalador: nada destrutivo na máquina de desenvolvimento.** Nada de desinstalação real,
+  remoção de restos, ponto de restauração (`Checkpoint-Computer`) ou alteração de registro/pastas
+  de programas. Só leitura (`BCU-console help`/`list`, `/N` com lista que não casa com nada) e
+  testes com dados falsos. Testes destrutivos seguem `docs/teste-desinstalador-vm.md`, numa VM.
 
 ## Arquitetura (src-tauri/src)
 
@@ -30,7 +37,7 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
   `install-log` {id, line}; interpreta códigos de saída (fonte citada no comentário).
 - `runner.rs` — único executor de processos: pipes + streaming (divide em `\r`/`\n`), timeout
   que mata a árvore (`taskkill /T /F`), cauda de 40 linhas, limite de ~4 eventos/s por app.
-- `perfil.rs` — perfis `.dexkit.json` (versão 1), `save_profile`/`load_profile`/`export_winget`.
+- `perfil.rs` — perfis `.spawn.json` (versão 1; os de antes da renomeação para Spawn continuam abrindo), `save_profile`/`load_profile`/`export_winget`.
   Embute `src/data/catalogo.json` via `include_str!` para resolver perfis.
 - `busca.rs` — `search_winget`: o `winget search` não tem JSON, então a tabela é interpretada por
   posição de coluna em **largura de exibição** (CJK = 2 colunas), achando o cabeçalho pela linha
@@ -44,12 +51,38 @@ para Chocolatey. Comentários e mensagens ao usuário em português.
 - `validacao.rs` — regex de ids `^[A-Za-z0-9][A-Za-z0-9._+-]*$`: **todo id que chega de fora
   (perfil, frontend) passa por aqui antes de virar argumento**; argumentos vão sempre como
   itens separados ao `Command`, nunca como string de shell.
-- `log.rs` — um evento por linha com timestamp, em `%LOCALAPPDATA%\DexWinKit\logs\`.
+- `log.rs` — um evento por linha com timestamp, em `%LOCALAPPDATA%\Spawn\logs\`.
+- `uninstall.rs` — desinstalador: `list_installed_apps` lê as chaves Uninstall
+  (HKLM 64/32 e HKCU, via `winreg`, atrás do trait `FonteRegistro` para testar com dados falsos),
+  filtra sem nome/`SystemComponent=1`/`ParentKeyName`, esconde duplicatas e marca protegidos
+  (`motivo_protecao`). `prepare_uninstall` (com `dry_run`) valida a seleção relendo o registro
+  (protegido só com `forcar`), confere o .NET 8 Desktop Runtime, localiza/baixa o BCU, grava o
+  `.bcul` e roda a pré-checagem; o `modo` (`janela`/`direto`) é fixado aqui. `run_uninstall` cria
+  o ponto de restauração e, conforme o modo, abre a **janela** do BCU com o `.bcul` (etapa 1) ou
+  roda `BCU-console uninstall <bcul> /U /Q /F=json` pelo `runner` (etapa 2, protegido forçado é
+  recusado); `verify_uninstall` relê o registro. Eventos `uninstall-step`, `uninstall-log` (modo
+  direto) e `uninstall-progress`; log `logs\uninstall-<timestamp>.log`. Ids `<raiz>:<subchave>`
+  (`hklm64`/`hklm32`/`hkcu`), validados em `interpretar_id`.
+- `bcu.rs` — BCU 6.3.0 (zip dependente do .NET 8): versão, URL e SHA-256 do zip fixos; manifesto
+  `bcu-6.3.0.sha256` com o hash de cada arquivo, conferido antes de cada uso (exe não assinado e
+  roda elevado); procura em `<exe>\tools\bcu\` e depois `%LOCALAPPDATA%\Spawn\tools\bcu\6.3.0\`;
+  baixa com o `curl.exe`/`tar.exe` do System32. Usa o console para `list /F=json`,
+  `uninstall <bcul> /N /F=json` (saída UTF-8 no stderr), conferindo o conjunto casado (falha
+  fechada), e `uninstall <bcul> /U /Q /F=json` no modo direto. Detalhes em `docs/bcu-spike.md`.
+- `restauracao.rs` — `Checkpoint-Computer` no Windows PowerShell 5.1; criado = o maior
+  `SequenceNumber` aumentou (o limite de 24 h só gera *warning*).
 
 ## Convenções
 
 - Sem dependências pesadas: data/hora própria (`tempo.rs`), parser de CLI manual, `windows-sys`
-  só para elevação, console e `GetLocalTime`.
+  só para elevação, console e `GetLocalTime`; `winreg` (mesma versão que já vem pelo tauri) para o
+  registro e `sha2` para o hash do BCU.
+- **Desinstalador: nenhum código do app apaga arquivos ou chaves.** Toda remoção passa pelo BCU,
+  na janela dele (com revisão) ou no console em modo direto (`/U /Q`, escolhido pelo usuário no
+  modal). O console do BCU **nunca** recebe `/J`: restos só com revisão, na janela. O resultado
+  vem da releitura do registro, nunca do código de saída do BCU (ele sai com 0 mesmo quando falha).
+  Trocar a versão do BCU = trocar URL, SHA-256 do zip e o manifesto, e atualizar
+  `THIRD_PARTY_NOTICES.md`. O binário do BCU não vai para o git.
 - **O webview nunca fornece caminho de arquivo.** Nenhum `#[tauri::command]` recebe caminho:
   `save_profile`, `load_profile` e `export_winget` abrem o diálogo nativo dentro do próprio
   comando (`dialogos.rs`, `blocking_*` em `spawn_blocking`) e só usam o caminho devolvido por

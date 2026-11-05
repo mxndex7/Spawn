@@ -24,7 +24,7 @@ const MANIFESTO_ADMIN: &str = r#"<assembly xmlns="urn:schemas-microsoft-com:asm.
 </assembly>"#;
 
 /// Variável para gerar um release SEM o manifesto de admin (útil para testar a CLI sem UAC).
-const VAR_SEM_ADMIN: &str = "DEXWINKIT_SEM_MANIFESTO_ADMIN";
+const VAR_SEM_ADMIN: &str = "SPAWN_SEM_MANIFESTO_ADMIN";
 
 fn main() {
     println!("cargo:rerun-if-env-changed={VAR_SEM_ADMIN}");

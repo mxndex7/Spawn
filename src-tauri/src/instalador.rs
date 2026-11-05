@@ -113,10 +113,10 @@ async fn choco_disponivel() -> bool {
 /// Tempo máximo por aplicativo, para um instalador travado não prender a fila.
 const LIMITE_PADRAO: Duration = Duration::from_secs(30 * 60);
 
-/// Em builds de debug, `DEXWINKIT_TIMEOUT_SEGUNDOS` reduz o limite (para testar o timeout).
+/// Em builds de debug, `SPAWN_TIMEOUT_SEGUNDOS` reduz o limite (para testar o timeout).
 fn limite_instalacao() -> Duration {
     #[cfg(debug_assertions)]
-    if let Some(s) = std::env::var("DEXWINKIT_TIMEOUT_SEGUNDOS")
+    if let Some(s) = std::env::var("SPAWN_TIMEOUT_SEGUNDOS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
     {
@@ -384,10 +384,17 @@ async fn instalar_item(alvo: &Alvo<'_>, tem_choco: bool) -> Desfecho {
 /// Impede duas instalações simultâneas (por exemplo, auto-start + clique do usuário).
 static EM_ANDAMENTO: AtomicBool = AtomicBool::new(false);
 
+pub fn em_andamento() -> bool {
+    EM_ANDAMENTO.load(Ordering::Acquire)
+}
+
 struct GuardaDeInstalacao;
 
 impl GuardaDeInstalacao {
     fn tentar() -> Result<Self, String> {
+        if crate::uninstall::em_andamento() {
+            return Err("há uma desinstalação em andamento".into());
+        }
         EM_ANDAMENTO
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map(|_| Self)

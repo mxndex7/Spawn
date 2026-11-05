@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Binários do BCU (baixados pelo app ou copiados ao lado do exe; ver THIRD_PARTY_NOTICES.md)
+**/tools/bcu/
+BCUninstaller_*.zip
+*.bcul
