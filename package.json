@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "catalogo:validar": "node scripts/validar-catalogo.mjs"
+    "catalogo:validar": "node scripts/validar-catalogo.mjs",
+    "catalogo:icones": "node scripts/icones-catalogo.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

@@ -69,7 +69,7 @@ desta máquina, e o catálogo é conferido por:
 
 ```bash
 npm run catalogo:validar                    # tudo (winget + choco_id); sai com código 1 se algo falhar
-npm run catalogo:validar -- --so-estrutura  # só campos, ids duplicados e formato (sem rede)
+npm run catalogo:validar -- --so-estrutura  # só campos, ids duplicados, formato e ícones (sem rede)
 npm run catalogo:validar -- --sem-choco     # não confere os choco_id
 npm run catalogo:validar -- --ids A.B,C.D   # confere ids candidatos que ainda não estão no catálogo
 ```
@@ -107,6 +107,37 @@ As fixtures em [src-tauri/tests/fixtures](src-tauri/tests/fixtures) são saídas
 (winget 1.29.380, em inglês). Os testes de outros idiomas e de spinner usam variações
 **sintéticas** dessas amostras (só os rótulos do cabeçalho mudam / um prefixo de spinner é
 acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, não imprime spinner.
+
+### Ícones
+
+Cada card mostra o ícone do app. 189 dos 378 apps têm ícone de marca (campo opcional `icone` do
+catálogo: `si:<slug>` do [Simple Icons](https://simpleicons.org) ou `logos:<nome>` do
+[SVG Logos](https://github.com/gilbarbara/logos)); os demais mostram o glifo da categoria
+([Lucide](https://lucide.dev)) sobre a cor dela, e os apps adicionados pela busca mostram um
+glifo de pacote. **Sem ícone é melhor que ícone errado:** o casamento automático por nome erra
+(o terminal "Warp" não é o Cloudflare WARP, "Files" é o Files do Google), então todo `icone` é
+conferido à mão e, na dúvida, fica de fora.
+
+Os SVGs ficam em `src/assets/icones/` (`si/`, `logos/`, `lucide/` e o `glifos.json`, que diz o
+glifo de cada categoria) e são gerados, nunca editados à mão. As fontes não são dependências do
+projeto: baixe-as numa pasta fora do repositório e passe a pasta ao script.
+
+```bash
+# uma vez, fora do repositório (ex.: %TEMP%\icones): baixar e extrair cada .tgz na sua pasta
+npm pack simple-icons@16.37.0 @iconify-json/logos@1.2.19 lucide-static@1.73.0
+
+npm run catalogo:icones                                   # relatório de cobertura (sem as fontes)
+npm run catalogo:icones -- <pasta> --rascunho r.json      # rascunho automático (NÃO revisado)
+npm run catalogo:icones -- <pasta> --aplicar mapa.json    # grava o mapa revisado no catálogo e gera os SVGs
+npm run catalogo:icones -- <pasta> --gerar                # regenera os SVGs a partir do catálogo
+npm run catalogo:icones -- <pasta> --folha folha.html     # folha de contato para conferir (fora do repo)
+```
+
+Para mudar um ícone: edite o `icone` do app no catálogo (ou apague o campo), rode `--gerar`,
+confira na folha de contato e rode `npm run catalogo:validar -- --so-estrutura` (formato,
+arquivo presente, ícone repetido em apps de editores diferentes, arquivos sem uso). Ao trocar a
+versão de uma fonte, confira tudo de novo e atualize o [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md),
+inclusive a lista de ícones com licença própria que o script imprime.
 
 ## Perfis
 
@@ -166,6 +197,16 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
   ser removida manualmente; o BCU é baixado de novo na pasta nova.
 - Roteiro de teste manual: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
 
+## Tema
+
+Claro, escuro ou "Sistema" (padrão, acompanha o Windows mesmo com o app aberto), no seletor ao
+lado das abas Instalar/Desinstalar. A escolha fica no `localStorage` (chave `spawn-tema`); sem
+storage, vale "Sistema". As cores são tokens semânticos (`bg-canvas`, `bg-painel`, `text-texto`,
+`text-suave`, `bg-acento`, `text-erro-texto` etc.) definidos em [src/index.css](src/index.css),
+com contraste WCAG conferido nos dois temas (texto >= 4,5:1, controles >= 3:1). O
+[public/tema.js](public/tema.js) aplica a classe `dark` no `<html>` antes do primeiro desenho
+(arquivo externo porque a CSP não permite script inline).
+
 ## Segurança do webview
 
 - **CSP restritiva** (`src-tauri/tauri.conf.json`): só recursos do próprio app, sem scripts
@@ -218,13 +259,18 @@ npm run tauri build
 
 ```
 src/                     frontend React + TS
-  data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id)
+  data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id, icone)
+  assets/icones/         SVGs dos ícones (si/, logos/, lucide/) e glifos.json; gerados pelo script
   components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners,
                          aba Desinstalar (Desinstalador, ConfirmarDesinstalacao, ConfirmarForcar,
                          PainelDesinstalacao)
   App.tsx                seções Instalar | Desinstalar, abas, seleção, filtro, perfis e instalação
+  index.css              tokens de cor do tema (claro/escuro) e variante `dark` por classe
+  tema.ts                preferência de tema (useTema): localStorage + prefers-color-scheme
+public/tema.js           aplica o tema antes do bundle (sem flash; CSP sem inline)
 scripts/
   validar-catalogo.mjs   npm run catalogo:validar (winget show / choco search)
+  icones-catalogo.mjs    npm run catalogo:icones (relatório, rascunho, geração dos SVGs, folha de contato)
 src-tauri/
   tests/fixtures/        saídas reais do `winget search` usadas nos testes do parser
   src/busca.rs           search_winget: executa o winget e interpreta a tabela de saída
