@@ -237,3 +237,120 @@ https://github.com/Klocman/Bulk-Crap-Uninstaller/blob/master/CONTRIBUTING.md
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## Ícones do catálogo
+
+Os ícones dos apps ficam em `src/assets/icones/` e são embutidos no app. Só os arquivos usados
+foram copiados dos pacotes abaixo (nenhum deles é dependência do projeto); a cópia é feita por
+`npm run catalogo:icones`, que também adapta cada SVG (ver "Modificações").
+
+**Marcas:** os logotipos são marcas de seus respectivos donos e são usados apenas para
+identificar o software; a licença do pacote não concede direitos sobre as marcas. O Spawn não é
+afiliado a nenhuma delas nem endossado por elas.
+
+### Simple Icons
+
+- Projeto: https://simpleicons.org, código em https://github.com/simple-icons/simple-icons
+- Versão usada: pacote npm `simple-icons` 16.37.0 (159 ícones em `src/assets/icones/si/`).
+- Licença do pacote: CC0 1.0 Universal
+  (https://github.com/simple-icons/simple-icons/blob/16.37.0/LICENSE.md). O aviso do projeto
+  sobre licenças e marcas está em
+  https://github.com/simple-icons/simple-icons/blob/16.37.0/DISCLAIMER.md.
+- Modificações: cada ícone virou um SVG de 24 × 24 com um quadrado na cor da marca (a do
+  `simple-icons.json`) e o glifo reduzido por cima, em branco ou `#0E1014` (a cor de maior
+  contraste). O desenho do glifo não foi alterado.
+
+O pacote é CC0, mas o próprio `simple-icons.json` registra **licença própria** para alguns
+ícones. Os usados aqui que têm esse registro:
+
+| Ícone (`si:`) | App no catálogo | Licença registrada | Origem do desenho |
+|---|---|---|---|
+| `anki` | Anki | AGPL-3.0-only | https://commons.wikimedia.org/wiki/File:Anki-icon.svg |
+| `apacheopenoffice` | Apache OpenOffice | Apache-2.0 | https://apache.org/logos |
+| `debian` | Debian (WSL) | CC-BY-SA-3.0 | https://www.debian.org/logos |
+| `deluge` | Deluge | GPL-3.0-only | https://github.com/deluge-torrent/deluge |
+| `deno` | Deno | MIT | https://github.com/denoland/docs |
+| `fedora` | Fedora Media Writer | própria do projeto: https://docs.fedoraproject.org/en-US/project/brand/ | https://docs.fedoraproject.org/en-US/project/brand/ |
+| `floorp` | Floorp | CC-BY-SA-4.0 | https://github.com/Floorp-Projects/Floorp |
+| `gimp` | GIMP | CC-BY-SA-4.0 | https://gitlab.gnome.org/GNOME/gimp-data |
+| `git` | Git | CC-BY-3.0 (logo de Jason Long) | https://git-scm.com/community/logos |
+| `godotengine` | Godot Engine | CC-BY-4.0 | https://godotengine.org/press |
+| `inkscape` | Inkscape | CC-BY-SA-3.0 | https://inkscape.org/gallery/=inkscape-branding/inkscape-brand-assets/ |
+| `kicad` | KiCad | GPL-3.0-or-later | https://www.kicad.org/about/kicad/ |
+| `neovim` | Neovim | CC-BY-SA-3.0 | https://neovim.io |
+| `pandoc` | Pandoc | CC-BY-SA-4.0 | https://github.com/tarleb/pandoc-logo |
+| `quicklook` | QuickLook | GPL-3.0-or-later | https://github.com/QL-Win/QuickLook |
+| `rust` | Rustup | CC-BY-SA-4.0 | https://www.rust-lang.org |
+| `vivaldi` | Vivaldi | CC-BY-4.0 | https://vivaldi.com/press |
+| `webex` | Cisco Webex | própria da Cisco: https://www.cisco.com/c/en/us/about/legal/trademarks.html | https://github.com/momentum-design/momentum-ui |
+
+Esses arquivos continuam sob a licença indicada (os de licença CC-BY-SA, GPL e AGPL inclusive
+na forma adaptada descrita acima). A lista é impressa por `npm run catalogo:icones -- <pasta>`
+e precisa ser refeita quando o mapeamento ou a versão do pacote mudar. A ausência de registro
+para os demais ícones não garante que sejam CC0 (ver o DISCLAIMER do projeto).
+
+### SVG Logos
+
+- Projeto: https://github.com/gilbarbara/logos (Gil Barbara), distribuído pelo Iconify.
+- Versão usada: pacote npm `@iconify-json/logos` 1.2.19 (11 logos em `src/assets/icones/logos/`).
+- Licença: CC0 1.0 Universal (https://raw.githubusercontent.com/gilbarbara/logos/master/LICENSE.txt).
+- Modificações: cada logo foi colocado, com margem, sobre um quadrado branco de 24 × 24. O
+  desenho e as cores do logo não foram alterados.
+
+### Lucide
+
+Glifos das categorias (apps sem ícone de marca), em `src/assets/icones/lucide/`.
+
+- Projeto: https://lucide.dev, código em https://github.com/lucide-icons/lucide
+- Versão usada: pacote npm `lucide-static` 1.73.0 (16 glifos: `blocks`, `circle-play`,
+  `code-xml`, `cpu`, `download`, `file-text`, `gamepad-2`, `globe`, `message-circle`,
+  `monitor-cog`, `package`, `palette`, `screen-share`, `shield-check`, `usb`, `wrench`).
+- Modificações: traço fixado em branco (`#FFFFFF`) no lugar de `currentColor`.
+- Licença: ISC; o glifo `download` deriva do projeto Feather (MIT). Texto do arquivo `LICENSE`
+  do pacote (a lista completa dos ícones derivados do Feather está no arquivo original):
+
+```
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+[...] download [...]
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

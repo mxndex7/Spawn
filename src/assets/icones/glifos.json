@@ -1,0 +1,20 @@
+{
+  "categorias": {
+    "Navegadores": "globe",
+    "Desenvolvimento": "code-xml",
+    "Runtimes e bibliotecas": "blocks",
+    "Mídia": "circle-play",
+    "Comunicação": "message-circle",
+    "Utilitários e compactadores": "wrench",
+    "Segurança e privacidade": "shield-check",
+    "Acesso remoto": "screen-share",
+    "Hardware e diagnóstico": "cpu",
+    "Gravação de USB e disco": "usb",
+    "Escritório e PDF": "file-text",
+    "Jogos e launchers": "gamepad-2",
+    "Rede e downloads": "download",
+    "Design e 3D": "palette",
+    "Virtualização e sistema": "monitor-cog"
+  },
+  "busca": "package"
+}

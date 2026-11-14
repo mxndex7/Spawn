@@ -66,6 +66,7 @@ export function CategorySection({
             <AppCheckboxCard
               key={app.id}
               app={app}
+              categoria={categoria.nome}
               cor={categoria.cor}
               checked={selected.has(app.id)}
               onToggle={onToggle}

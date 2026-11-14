@@ -10,6 +10,9 @@ ao usuário em português.
 - `npm run build` — `tsc` + `vite build` (precisa passar sem erros)
 - `cd src-tauri && cargo build` / `cargo test` — sem warnings; os testes de `runner` rodam
   PowerShell de verdade (o de timeout leva ~8 s)
+- `npm run catalogo:icones` — relatório de cobertura dos ícones; com a pasta dos pacotes
+  extraídos (`-- <pasta> --gerar | --aplicar mapa.json | --rascunho r.json | --folha f.html`)
+  gera os SVGs de `src/assets/icones` e a folha de contato. Sem rede; ver "Ícones" em Convenções.
 - `npm run catalogo:validar` — confere o catálogo no winget/choco desta máquina (sai com 1 se
   houver falha; ~10 min por causa do choco; `-- --sem-choco`, `-- --so-estrutura` e
   `-- --ids A.B,C.D` para rodadas rápidas ou candidatos). **Nunca inventar `winget_id`:** só
@@ -104,13 +107,31 @@ ao usuário em português.
   expostos por `@theme inline` como `bg-canvas`, `bg-painel`, `bg-elevado`, `bg-sutil`,
   `border-borda`, `border-borda-controle`, `text-texto`, `text-suave`, `bg-acento`,
   `text-acento-texto`, `text-sobre-solido`, `bg-perigo` e `{sucesso,erro,aviso,info}-{fundo,borda,texto}`).
-  Exceção única: `text-white` nas iniciais sobre a `cor` da categoria. Token novo = valor claro e
+  Token novo = valor claro e
   escuro + contraste conferido (texto >= 4,5:1, UI >= 3:1). O acento é o violeta da marca nos
   dois temas (decidido; não voltar ao slate-900); o violeta `#6C5CE7` não é cor de
   texto no escuro (use `acento-texto`). `public/tema.js` aplica a classe antes do bundle (externo
   porque a CSP não tem `unsafe-inline`; mesma chave/valores de `src/tema.ts`: `localStorage`
   `spawn-tema` = `claro|escuro|sistema`, tudo em try/catch). Logo: `spawn-logo-light.svg` no claro e
   `spawn-logo-dark.svg` no escuro (`dark:hidden` / `hidden dark:block`).
+- **Ícones do catálogo:** campo opcional `icone` em cada app, `si:<slug>` (Simple Icons) ou
+  `logos:<nome>` (SVG Logos), regex `^(si|logos):[a-z0-9-]+$`. **Sem ícone é melhor que ícone
+  errado:** o rascunho do script casa por nome e erra (homônimos, logo genérico do editor); todo
+  `icone` é conferido à mão na folha de contato e, na dúvida, o campo fica ausente. Nunca usar o
+  logo genérico do editor (ex.: `microsoft`) para um produto que tem ícone próprio. Variantes do
+  mesmo app/editor podem repetir o ícone; repetição entre editores diferentes só com entrada em
+  `ICONES_COMPARTILHADOS` (`scripts/validar-catalogo.mjs`). Os SVGs de `src/assets/icones/{si,logos,lucide}`
+  são **gerados** por `scripts/icones-catalogo.mjs` (não editar à mão; já saem com fundo próprio,
+  independentes do tema) a partir de pacotes baixados com `npm pack` **fora do repo**: as fontes
+  não entram no `package.json`. `src/assets/icones/glifos.json` diz o glifo Lucide de cada
+  categoria e o de "busca" (pacote); categoria nova = entrada nova lá + `--gerar`. O componente
+  `IconeApp` carrega tudo com `import.meta.glob(..., { query: "?no-inline" })` (arquivos 'self',
+  fora do bundle); o arredondamento e o anel de 1 px (`outline-texto/25`) ficam no componente. O
+  perfil em Rust ignora o campo (`AppDoCatalogo` sem `deny_unknown_fields`). Mudou o mapeamento
+  ou a versão de uma fonte? Atualize `THIRD_PARTY_NOTICES.md` (lista de licenças próprias que o
+  script imprime). Ícones do Simple Icons com licença própria (CC-BY, CC-BY-SA, GPL, AGPL etc.)
+  **ficam, com atribuição** na tabela do `THIRD_PARTY_NOTICES.md` (decidido; não zerar por causa
+  da licença): ícone novo desse tipo = linha nova na tabela.
 - UI: categorias começam recolhidas; estado de seleção é um `Set` de chaves (ids do catálogo ou
   `winget:<id>`); não há virtualização (medido: marcar um card com 370 expandidos leva ~20-60 ms
   em dev) — só adicionar se a lista crescer muito.

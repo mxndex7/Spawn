@@ -4,6 +4,8 @@ export interface AppEntry {
   descricao?: string;
   winget_id: string;
   choco_id?: string;
+  /** Ícone de marca revisado: `si:<slug>` ou `logos:<nome>` (src/assets/icones). Ausente = glifo da categoria. */
+  icone?: string;
 }
 
 export interface Categoria {

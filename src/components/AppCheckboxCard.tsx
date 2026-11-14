@@ -1,14 +1,10 @@
 import type { AppEntry } from "../types";
-
-function initials(nome: string): string {
-  const parts = nome.trim().split(/\s+/);
-  const first = parts[0]?.[0] ?? "";
-  const second = parts.length > 1 ? parts[1][0] : "";
-  return (first + second).toUpperCase();
-}
+import { IconeApp } from "./IconeApp";
 
 interface Props {
   app: AppEntry;
+  /** Nome da categoria (escolhe o glifo dos apps sem ícone de marca). */
+  categoria: string;
   cor: string;
   checked: boolean;
   onToggle: (id: string) => void;
@@ -16,7 +12,7 @@ interface Props {
   onRemove?: (id: string) => void;
 }
 
-export function AppCheckboxCard({ app, cor, checked, onToggle, onRemove }: Props) {
+export function AppCheckboxCard({ app, categoria, cor, checked, onToggle, onRemove }: Props) {
   return (
     <div
       className={`flex items-center rounded-lg border transition-colors ${
@@ -32,12 +28,7 @@ export function AppCheckboxCard({ app, cor, checked, onToggle, onRemove }: Props
           onChange={() => onToggle(app.id)}
           className="h-4 w-4 shrink-0 rounded border-borda-controle accent-acento"
         />
-        <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
-          style={{ backgroundColor: cor }}
-        >
-          {initials(app.nome)}
-        </span>
+        <IconeApp icone={app.icone} categoria={categoria} cor={cor} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-texto" title={app.nome}>
             {app.nome}

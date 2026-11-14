@@ -10,6 +10,8 @@
 // Também confere estrutura (campos obrigatórios, ids duplicados, formato dos ids) e, se o
 // Chocolatey estiver instalado, cada choco_id: choco search <id> --exact --limit-output
 // (a saída são linhas "id|versão"; sem linha correspondente = não encontrado).
+// A estrutura inclui os ícones (sem rede): formato do campo `icone`, arquivo em
+// src/assets/icones, mesmo ícone em apps sem relação, glifo de cada categoria e arquivos sem uso.
 //
 // Uso:
 //   npm run catalogo:validar                       valida o catálogo inteiro
@@ -20,7 +22,7 @@
 // Código de saída diferente de zero se houver qualquer falha.
 
 import { execFile } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const CONCORRENCIA = 3;
 const TIMEOUT_MS = 90_000;
@@ -28,8 +30,15 @@ const NAO_ENCONTRADO = 0x8a150014;
 // Mesma regex de src-tauri/src/validacao.rs
 const REGEX_ID = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 const REGEX_COR = /^#[0-9a-fA-F]{6}$/;
+const REGEX_ICONE = /^(si|logos):[a-z0-9-]+$/;
+// Ícones que podem se repetir em apps de editores (primeiro trecho do winget_id) diferentes.
+// Do mesmo editor a repetição é aceita (ex.: Python e Python Install Manager). Fora disso,
+// ícone repetido costuma ser engano de mapeamento: só entra aqui depois de conferido.
+// Formato: { "si:exemplo": ["id-do-app-1", "id-do-app-2"] }
+const ICONES_COMPARTILHADOS = {};
 
 const caminhoCatalogo = new URL("../src/data/catalogo.json", import.meta.url);
+const pastaIcones = new URL("../src/assets/icones/", import.meta.url);
 
 function argumentos() {
   const a = process.argv.slice(2);
@@ -88,10 +97,71 @@ function checarEstrutura(catalogo) {
         if (wingetVistos.has(chave)) problemas.push(`${rotulo}: winget_id duplicado (já em ${wingetVistos.get(chave)})`);
         else wingetVistos.set(chave, app.id);
       }
-      apps.push({ categoria: cat.nome, id: app.id, winget_id: app.winget_id, choco_id: app.choco_id });
+      apps.push({ categoria: cat.nome, id: app.id, winget_id: app.winget_id, choco_id: app.choco_id, icone: app.icone });
     }
   }
+  problemas.push(...checarIcones(catalogo, apps));
   return { apps, problemas };
+}
+
+/** Ícones: formato, arquivo presente, repetição entre apps sem relação, glifos e arquivos sem uso. */
+function checarIcones(catalogo, apps) {
+  const problemas = [];
+  const porIcone = new Map();
+  for (const app of apps) {
+    if (app.icone === undefined) continue;
+    const rotulo = `${app.categoria} / ${app.id}`;
+    if (typeof app.icone !== "string" || !REGEX_ICONE.test(app.icone)) {
+      problemas.push(`${rotulo}: icone fora do formato (si:<slug> ou logos:<nome>)`);
+      continue;
+    }
+    const [fonte, nome] = app.icone.split(":");
+    if (!existsSync(new URL(`${fonte}/${nome}.svg`, pastaIcones))) {
+      problemas.push(`${rotulo}: icone ${app.icone} sem arquivo em src/assets/icones/${fonte}/ (rode npm run catalogo:icones -- <pasta> --gerar)`);
+    }
+    if (!porIcone.has(app.icone)) porIcone.set(app.icone, []);
+    porIcone.get(app.icone).push(app);
+  }
+  for (const [icone, usos] of porIcone) {
+    const editores = new Set(usos.map((a) => (a.winget_id ?? "").split(".")[0].toLowerCase()));
+    if (editores.size <= 1) continue;
+    const liberados = new Set(ICONES_COMPARTILHADOS[icone] ?? []);
+    const fora = usos.filter((a) => !liberados.has(a.id));
+    if (fora.length > 0) {
+      problemas.push(`icone ${icone} repetido em apps de editores diferentes: ${usos.map((a) => a.id).join(", ")} (se for de propósito, liste em ICONES_COMPARTILHADOS)`);
+    }
+  }
+
+  let glifos;
+  try {
+    glifos = JSON.parse(readFileSync(new URL("glifos.json", pastaIcones), "utf8"));
+  } catch (e) {
+    return [...problemas, `src/assets/icones/glifos.json ilegível: ${e.message}`];
+  }
+  const nomesDeGlifo = new Set([glifos.busca]);
+  for (const cat of catalogo.categorias) {
+    const glifo = glifos.categorias?.[cat.nome];
+    if (!glifo) problemas.push(`categoria "${cat.nome}" sem glifo em glifos.json`);
+    else nomesDeGlifo.add(glifo);
+  }
+  for (const nome of nomesDeGlifo) {
+    if (!nome || !existsSync(new URL(`lucide/${nome}.svg`, pastaIcones))) {
+      problemas.push(`glifo "${nome}" sem arquivo em src/assets/icones/lucide/`);
+    }
+  }
+  // Arquivos que nada usa (sobras de um mapeamento antigo).
+  const usados = new Set([...porIcone.keys()].map((i) => i.replace(":", "/")));
+  for (const n of nomesDeGlifo) usados.add(`lucide/${n}`);
+  for (const pasta of ["si", "logos", "lucide"]) {
+    const dir = new URL(`${pasta}/`, pastaIcones);
+    if (!existsSync(dir)) continue;
+    for (const arq of readdirSync(dir)) {
+      if (arq.endsWith(".svg") && !usados.has(`${pasta}/${arq.slice(0, -4)}`)) {
+        problemas.push(`src/assets/icones/${pasta}/${arq} não é usado por nenhum app`);
+      }
+    }
+  }
+  return problemas;
 }
 
 function wingetShow(wingetId) {
