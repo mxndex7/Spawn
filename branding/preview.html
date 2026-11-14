@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spawn · folha de teste</title>
+<style>
+  :root {
+    --violeta: #6C5CE7;
+    --tinta: #0E1014;
+    --offwhite: #F2F3F5;
+    --claro: #FFFFFF;
+    --claro-2: #F6F7F9;
+    --pagina: #E9EBEF;
+    --texto: #2A2D34;
+    --suave: #646a76;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 16px 64px; background: var(--pagina); color: var(--texto);
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 40px 0 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+  p.nota { margin: 0 0 12px; color: var(--suave); }
+  .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .tile { border-radius: 10px; padding: 28px 20px 12px; display: flex; flex-direction: column;
+          align-items: center; justify-content: flex-end; gap: 16px; min-height: 150px; }
+  .tile small { font-size: 12px; opacity: .7; }
+  .branco { background: var(--claro); color: var(--tinta); }
+  .cinza { background: var(--claro-2); color: var(--tinta); }
+  .escuro { background: var(--tinta); color: var(--offwhite); }
+  .roxo { background: var(--violeta); color: #fff; }
+  .logo { width: 100%; max-width: 340px; height: auto; }
+  .escada { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  .escada figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .escada figcaption { font-size: 11px; opacity: .7; }
+  .pixel { image-rendering: pixelated; width: 128px; height: 128px; }
+  .uma-cor-preto { filter: brightness(0); }
+  .uma-cor-branco { filter: brightness(0) invert(1); }
+  table { border-collapse: collapse; width: 100%; background: var(--claro); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e3e5ea; font-variant-numeric: tabular-nums; }
+  th { background: var(--claro-2); font-weight: 600; }
+  .amostra { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px;
+             margin-right: 6px; border: 1px solid #0002; }
+  .aba { display: flex; align-items: center; gap: 8px; background: #DEE1E6; border-radius: 8px 8px 0 0;
+         padding: 8px 12px; width: 240px; color: var(--tinta); font-size: 13px; }
+  .barra { display: flex; gap: 10px; align-items: center; background: #1B1E24; padding: 8px 14px; border-radius: 10px; }
+  .barra span { width: 36px; height: 36px; border-radius: 6px; display: grid; place-items: center; }
+  .barra span.ativo { background: #2C3038; }
+  .barra i { width: 22px; height: 22px; border-radius: 4px; background: #3A3F48; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Spawn: folha de teste da marca</h1>
+  <p class="nota">Abra este arquivo direto do disco. Todos os recursos são locais (SVGs e PNGs desta pasta).</p>
+
+  <h2>Logo: claro e escuro</h2>
+  <div class="grade">
+    <div class="tile branco"><img class="logo" src="spawn-logo-light.svg" alt="Spawn, versão clara"><small>spawn-logo-light.svg · #FFFFFF</small></div>
+    <div class="tile cinza"><img class="logo" src="spawn-logo-light.svg" alt="Spawn, versão clara"><small>spawn-logo-light.svg · #F6F7F9</small></div>
+    <div class="tile escuro"><img class="logo" src="spawn-logo-dark.svg" alt="Spawn, versão escura"><small>spawn-logo-dark.svg · #0E1014</small></div>
+  </div>
+
+  <h2>Símbolo: escada de tamanhos</h2>
+  <div class="grade">
+    <div class="tile branco"><div class="escada" id="escada-claro"></div><small>sobre #FFFFFF</small></div>
+    <div class="tile escuro"><div class="escada" id="escada-escuro"></div><small>sobre #0E1014</small></div>
+  </div>
+
+  <h2>Teste de pixel: PNG real em 16, 32 e 64 px, ampliado sem suavização</h2>
+  <p class="nota">Cada quadro mostra o PNG exportado, ampliado com <code>image-rendering: pixelated</code>. O tamanho real aparece embaixo.</p>
+  <div class="grade">
+    <div class="tile branco"><div class="escada" id="pixel-claro"></div><small>sobre #FFFFFF</small></div>
+    <div class="tile escuro"><div class="escada" id="pixel-escuro"></div><small>sobre #0E1014</small></div>
+  </div>
+
+  <h2>Uma cor só</h2>
+  <p class="nota">Preto puro e branco puro (filtro aplicado sobre o mesmo SVG). Sobre fundo violeta use sempre a versão branca.</p>
+  <div class="grade">
+    <div class="tile branco"><img class="uma-cor-preto" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-preto" src="spawn-logo-light.svg" alt=""><small>preto sobre branco</small></div>
+    <div class="tile escuro"><img class="uma-cor-branco" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-branco" src="spawn-logo-dark.svg" alt=""><small>branco sobre #0E1014</small></div>
+    <div class="tile roxo"><img class="uma-cor-branco" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-branco" src="spawn-logo-dark.svg" alt=""><small>branco sobre violeta #6C5CE7</small></div>
+  </div>
+
+  <h2>Contextos</h2>
+  <div class="grade">
+    <div class="tile cinza"><div class="aba"><img src="png/spawn-symbol-16.png" width="16" height="16" alt="">Spawn</div><small>aba do navegador · PNG de 16 px</small></div>
+    <div class="tile escuro"><div class="barra"><span><i></i></span><span class="ativo"><img src="png/spawn-symbol-32.png" width="24" height="24" alt=""></span><span><i></i></span><span><i></i></span></div><small>barra de tarefas escura · 24 px</small></div>
+    <div class="tile branco"><div class="barra" style="background:#F3F3F3"><span><i style="background:#D6D9DE"></i></span><span class="ativo" style="background:#E2E4E8"><img src="png/spawn-symbol-32.png" width="24" height="24" alt=""></span><span><i style="background:#D6D9DE"></i></span></div><small>barra de tarefas clara · 24 px</small></div>
+  </div>
+
+  <h2>Contraste medido (WCAG 2.x)</h2>
+  <table>
+    <thead><tr><th>Elemento</th><th>Fundo</th><th>Contraste</th><th>Mínimo exigido</th></tr></thead>
+    <tbody>
+      <tr><td><span class="amostra" style="background:#6C5CE7"></span>Símbolo #6C5CE7</td><td>#FFFFFF</td><td>4,86:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#6C5CE7"></span>Símbolo #6C5CE7</td><td>#F6F7F9</td><td>4,53:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#6C5CE7"></span>Símbolo #6C5CE7</td><td>#0E1014</td><td>3,92:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#0E1014"></span>Wordmark #0E1014</td><td>#FFFFFF</td><td>19,04:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#0E1014"></span>Wordmark #0E1014</td><td>#F6F7F9</td><td>17,76:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#F2F3F5"></span>Wordmark #F2F3F5</td><td>#0E1014</td><td>17,15:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#FFFFFF"></span>Uma cor branca</td><td>#6C5CE7</td><td>4,86:1</td><td>3:1 ✔</td></tr>
+    </tbody>
+  </table>
+</main>
+<script>
+  // monta as escadas de tamanho e o teste de pixel
+  const tamanhos = [16, 24, 32, 48, 64, 128, 256];
+  for (const id of ["escada-claro", "escada-escuro"]) {
+    const alvo = document.getElementById(id);
+    for (const t of tamanhos) {
+      alvo.insertAdjacentHTML("beforeend",
+        `<figure><img src="spawn-symbol.svg" width="${t}" height="${t}" alt=""><figcaption>${t}px</figcaption></figure>`);
+    }
+  }
+  for (const id of ["pixel-claro", "pixel-escuro"]) {
+    const alvo = document.getElementById(id);
+    for (const t of [16, 32, 64]) {
+      alvo.insertAdjacentHTML("beforeend",
+        `<figure><img class="pixel" src="png/spawn-symbol-${t}.png" alt=""><img src="png/spawn-symbol-${t}.png" width="${t}" height="${t}" alt=""><figcaption>${t}px</figcaption></figure>`);
+    }
+  }
+</script>
+</body>
+</html>
