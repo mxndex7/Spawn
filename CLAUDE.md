@@ -23,6 +23,10 @@ ao usuário em português.
 - `npm run tauri dev` — dev; abra o terminal **elevado** para testar instalações
 - `npm run tauri build -- --no-bundle` — release; embute o manifesto `requireAdministrator`
   (só em release, ver `src-tauri/build.rs`). `SPAWN_SEM_MANIFESTO_ADMIN=1` gera sem UAC.
+- `[profile.release]` (opt-level "z", LTO, codegen-units 1, `panic = "abort"`, strip): exe de
+  ~3,4 MB (era ~10,7 MB). Com `panic = "abort"` um panic em `spawn_blocking` derruba o processo
+  em vez de virar `Err`; os testes usam o perfil de teste (unwind), então não cobrem isso.
+  O exe é autossuficiente (frontend embutido); o BCU é baixado à parte, só no desinstalador.
 - Os pacotes npm `@tauri-apps/*` precisam estar na mesma minor dos crates (o CLI do Tauri
   recusa o build se não estiverem): hoje `api` 2.11.1 (não rodar `npm update`). O plugin de
   diálogo só existe no lado Rust (`tauri-plugin-dialog` 2.7.3); o pacote npm foi removido.

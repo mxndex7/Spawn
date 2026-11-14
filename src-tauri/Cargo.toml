@@ -38,3 +38,11 @@ windows-sys = { version = "0.61", features = [
 ] }
 # Leitura das chaves Uninstall (mesma versão que já vem pelo tauri)
 winreg = "0.55"
+
+# Release enxuto: menor tamanho, sem alterar comportamento
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
