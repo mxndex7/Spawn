@@ -15,10 +15,10 @@ const STATUS_ICON: Record<InstallProgressEvent["status"], string> = {
 };
 
 const STATUS_CLASS: Record<InstallProgressEvent["status"], string> = {
-  installing: "text-blue-600",
-  success: "text-green-600",
-  failed: "text-red-600",
-  skipped: "text-slate-400",
+  installing: "text-info-texto",
+  success: "text-sucesso-texto",
+  failed: "text-erro-texto",
+  skipped: "text-suave",
 };
 
 interface Props {
@@ -33,18 +33,18 @@ export function InstallProgressPanel({ items, total, finished, onClose }: Props)
   const failedCount = items.filter((i) => i.status === "failed").length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-        <h2 className="text-base font-semibold text-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-sobreposicao px-4">
+      <div className="w-full max-w-md rounded-xl bg-painel p-5 shadow-xl">
+        <h2 className="text-base font-semibold text-texto">
           {finished ? "Instalação concluída" : "Instalando aplicativos..."}
         </h2>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-sutil">
           <div
-            className="h-full bg-slate-900 transition-all"
+            className="h-full bg-acento transition-all"
             style={{ width: `${total ? (done / total) * 100 : 0}%` }}
           />
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-suave">
           {done} de {total} concluído{total === 1 ? "" : "s"}
           {failedCount > 0 && ` · ${failedCount} com falha`}
         </p>
@@ -57,14 +57,14 @@ export function InstallProgressPanel({ items, total, finished, onClose }: Props)
               className="flex items-start justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-slate-700">{item.name}</span>
+                <span className="block truncate text-texto">{item.name}</span>
                 {item.status === "installing" && (item.log ?? item.message) && (
-                  <span className="block truncate text-xs text-slate-500">
+                  <span className="block truncate text-xs text-suave">
                     {item.log ?? item.message}
                   </span>
                 )}
                 {item.reboot_required && (
-                  <span className="block truncate text-xs text-amber-600">
+                  <span className="block truncate text-xs text-aviso-texto">
                     Reinicialização necessária para concluir
                   </span>
                 )}
@@ -79,7 +79,7 @@ export function InstallProgressPanel({ items, total, finished, onClose }: Props)
         {finished && (
           <button
             onClick={onClose}
-            className="mt-4 w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            className="mt-4 w-full rounded-md bg-acento px-3 py-2 text-sm font-medium text-sobre-solido hover:bg-acento-hover"
           >
             Fechar
           </button>

@@ -21,8 +21,8 @@ export function AppCheckboxCard({ app, cor, checked, onToggle, onRemove }: Props
     <div
       className={`flex items-center rounded-lg border transition-colors ${
         checked
-          ? "border-slate-300 bg-slate-50"
-          : "border-transparent hover:bg-slate-50"
+          ? "border-borda bg-elevado"
+          : "border-transparent hover:bg-elevado"
       }`}
     >
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2.5">
@@ -30,7 +30,7 @@ export function AppCheckboxCard({ app, cor, checked, onToggle, onRemove }: Props
           type="checkbox"
           checked={checked}
           onChange={() => onToggle(app.id)}
-          className="h-4 w-4 shrink-0 rounded border-slate-300 accent-slate-900"
+          className="h-4 w-4 shrink-0 rounded border-borda-controle accent-acento"
         />
         <span
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
@@ -39,11 +39,11 @@ export function AppCheckboxCard({ app, cor, checked, onToggle, onRemove }: Props
           {initials(app.nome)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-slate-800" title={app.nome}>
+          <span className="block truncate text-sm font-medium text-texto" title={app.nome}>
             {app.nome}
           </span>
           {app.descricao && (
-            <span className="block truncate text-xs text-slate-500" title={app.descricao}>
+            <span className="block truncate text-xs text-suave" title={app.descricao}>
               {app.descricao}
             </span>
           )}
@@ -55,7 +55,7 @@ export function AppCheckboxCard({ app, cor, checked, onToggle, onRemove }: Props
           onClick={() => onRemove(app.id)}
           aria-label={`Remover ${app.nome}`}
           title="Remover da lista"
-          className="mr-2 shrink-0 rounded px-2 py-1 text-xs text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+          className="mr-2 shrink-0 rounded px-2 py-1 text-xs text-suave hover:bg-sutil hover:text-texto"
         >
           ✕
         </button>

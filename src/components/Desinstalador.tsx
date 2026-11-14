@@ -18,7 +18,7 @@ import { PainelDesinstalacao, type FaseDesinstalacao } from "./PainelDesinstalac
 type Ordem = "nome" | "tamanho" | "publisher";
 
 const BOTAO_SECUNDARIO =
-  "whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
+  "whitespace-nowrap rounded-md border border-borda-controle bg-painel px-3 py-1 text-xs font-medium text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:text-texto-desabilitado";
 
 function normalizar(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -209,14 +209,14 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Filtrar por nome ou publisher..."
-          className="w-64 max-w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-slate-500"
+          className="w-64 max-w-full rounded-md border border-borda-controle bg-painel px-3 py-1.5 text-sm outline-none focus:border-acento-texto"
         />
-        <label className="flex items-center gap-1 text-xs text-slate-600">
+        <label className="flex items-center gap-1 text-xs text-suave">
           Ordenar por
           <select
             value={ordem}
             onChange={(e) => setOrdem(e.target.value as Ordem)}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+            className="rounded-md border border-borda-controle bg-painel px-2 py-1 text-xs"
           >
             <option value="nome">nome</option>
             <option value="tamanho">tamanho</option>
@@ -227,20 +227,20 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           Atualizar lista
         </button>
         {apps && (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-suave">
             {visiveis.length} de {apps.length} app(s)
           </span>
         )}
       </div>
 
       {erroLista && (
-        <p className="mb-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p className="mb-3 rounded-md border border-erro-borda bg-erro-fundo px-3 py-2 text-sm text-erro-texto">
           Não foi possível ler os apps instalados: {erroLista}
         </p>
       )}
-      {!apps && !erroLista && <p className="text-sm text-slate-500">Lendo o registro...</p>}
+      {!apps && !erroLista && <p className="text-sm text-suave">Lendo o registro...</p>}
 
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+      <ul className="divide-y divide-divisor rounded-lg border border-borda bg-painel">
         {visiveis.map((app) => {
           const travado = Boolean(app.protegido) && !forcados.has(app.id);
           return (
@@ -251,14 +251,14 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
                 disabled={travado || ocupado}
                 onChange={() => alternar(app)}
                 aria-label={`Selecionar ${app.nome}`}
-                className="h-4 w-4 shrink-0 accent-slate-900 disabled:opacity-40"
+                className="h-4 w-4 shrink-0 accent-acento disabled:opacity-40"
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-slate-800" title={app.caminho_registro}>
+                <span className="block truncate text-sm font-medium text-texto" title={app.caminho_registro}>
                   {app.nome}
-                  {app.versao && <span className="font-normal text-slate-400"> {app.versao}</span>}
+                  {app.versao && <span className="font-normal text-suave"> {app.versao}</span>}
                 </span>
-                <span className="block truncate text-xs text-slate-500">
+                <span className="block truncate text-xs text-suave">
                   {app.publisher ?? "publisher desconhecido"}
                   {" · "}
                   {app.escopo === "usuario" ? "só este usuário" : "todos os usuários"}
@@ -266,14 +266,14 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
                   {app.duplicatas.length > 0 && ` · também em ${app.duplicatas.join(", ")}`}
                 </span>
               </span>
-              <span className="w-16 shrink-0 text-right text-xs text-slate-500">
+              <span className="w-16 shrink-0 text-right text-xs text-suave">
                 {formatarTamanho(app.tamanho_kb)}
               </span>
               {app.protegido && (
                 <span className="flex shrink-0 items-center gap-1">
                   <span
                     title={app.protegido}
-                    className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800"
+                    className="rounded bg-aviso-fundo-forte px-1.5 py-0.5 text-xs font-medium text-aviso-texto"
                   >
                     {forcados.has(app.id) ? "protegido (forçado)" : "protegido"}
                   </span>
@@ -292,13 +292,13 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           );
         })}
         {apps && visiveis.length === 0 && (
-          <li className="px-3 py-4 text-center text-sm text-slate-500">Nenhum app encontrado.</li>
+          <li className="px-3 py-4 text-center text-sm text-suave">Nenhum app encontrado.</li>
         )}
       </ul>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-borda bg-painel/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <span className="text-sm font-medium text-slate-700">
+          <span className="text-sm font-medium text-texto">
             {escolhidos.length} app{escolhidos.length === 1 ? "" : "s"} selecionado
             {escolhidos.length === 1 ? "" : "s"}
           </span>
@@ -313,7 +313,7 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
             <button
               onClick={() => setConfirmando(true)}
               disabled={escolhidos.length === 0 || ocupado}
-              className="whitespace-nowrap rounded-md bg-red-700 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="whitespace-nowrap rounded-md bg-perigo px-4 py-1.5 text-sm font-medium text-sobre-solido transition-colors hover:bg-perigo-hover disabled:cursor-not-allowed disabled:bg-desabilitado disabled:text-texto-desabilitado"
             >
               Desinstalar selecionados
             </button>

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import catalogoData from "./data/catalogo.json";
-import logoSpawn from "./assets/spawn-logo-light.svg";
+import logoClaro from "./assets/spawn-logo-light.svg";
+import logoEscuro from "./assets/spawn-logo-dark.svg";
 import type {
   AppEntry,
   Catalogo,
@@ -22,13 +23,14 @@ import { InstallProgressPanel } from "./components/InstallProgressPanel";
 import { NotElevatedBanner } from "./components/NotElevatedBanner";
 import { Aviso, type AvisoInfo } from "./components/Aviso";
 import { Desinstalador } from "./components/Desinstalador";
+import { SeletorTema } from "./components/SeletorTema";
 
 const catalogo = catalogoData as Catalogo;
 
 type WingetStatus = "checking" | "ok" | { error: string };
 
 const BOTAO_SECUNDARIO =
-  "whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300";
+  "whitespace-nowrap rounded-md border border-borda-controle bg-painel px-3 py-1 text-xs font-medium text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:text-texto-desabilitado";
 
 const SECAO_BUSCA = "Adicionados da busca";
 /** Item do catálogo oferecido quando o BCU não acha o runtime (id confirmado no winget). */
@@ -347,44 +349,49 @@ function App() {
   const trocaBloqueada = installing || desinstalando;
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-10 border-b border-borda bg-painel/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="sr-only">Spawn</h1>
-            {/* Logo clara: o app só tem tema claro. O nome acessível fica no h1 acima. */}
-            <img src={logoSpawn} alt="Spawn" className="h-8 w-auto" />
-            <p className="text-xs text-slate-500">
+            {/* Uma logo por tema (o guia da marca proíbe a clara sobre fundo escuro). A oculta
+                fica com display:none e sai da árvore de acessibilidade. */}
+            <img src={logoClaro} alt="Spawn" className="h-8 w-auto dark:hidden" />
+            <img src={logoEscuro} alt="Spawn" className="hidden h-8 w-auto dark:block" />
+            <p className="text-xs text-suave">
               {secao === "instalar"
                 ? "Selecione os apps e instale tudo de uma vez, sempre na versão mais recente."
                 : "Desinstale pelo Bulk Crap Uninstaller, com revisão dos restos e ponto de restauração."}
             </p>
           </div>
-          <nav role="tablist" className="flex gap-1 rounded-lg bg-slate-100 p-1">
-            {(
-              [
-                ["instalar", "Instalar"],
-                ["desinstalar", "Desinstalar"],
-              ] as const
-            ).map(([id, rotulo]) => {
-              const semAdmin = id === "desinstalar" && !elevated;
-              return (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={secao === id}
-                  disabled={semAdmin || (trocaBloqueada && secao !== id)}
-                  title={semAdmin ? "Requer o app rodando como administrador" : undefined}
-                  onClick={() => setSecao(id)}
-                  className={`rounded-md px-4 py-1 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
-                    secao === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {rotulo}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav role="tablist" className="flex gap-1 rounded-lg bg-sutil p-1">
+              {(
+                [
+                  ["instalar", "Instalar"],
+                  ["desinstalar", "Desinstalar"],
+                ] as const
+              ).map(([id, rotulo]) => {
+                const semAdmin = id === "desinstalar" && !elevated;
+                return (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={secao === id}
+                    disabled={semAdmin || (trocaBloqueada && secao !== id)}
+                    title={semAdmin ? "Requer o app rodando como administrador" : undefined}
+                    onClick={() => setSecao(id)}
+                    className={`rounded-md px-4 py-1 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-texto-desabilitado ${
+                      secao === id ? "bg-painel text-texto shadow-sm" : "text-suave hover:text-texto"
+                    }`}
+                  >
+                    {rotulo}
+                  </button>
+                );
+              })}
+            </nav>
+            <SeletorTema />
+          </div>
           <div className={`flex flex-wrap items-center gap-2 ${secao === "instalar" ? "" : "invisible"}`}>
             <button onClick={saveProfile} disabled={selected.size === 0 || installing} className={BOTAO_SECUNDARIO}>
               Salvar perfil
@@ -413,7 +420,7 @@ function App() {
           />
         ) : (
           <>
-            <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
+            <div role="tablist" className="mb-4 flex gap-1 border-b border-borda">
               {(
                 [
                   ["catalogo", `Catálogo (${TOTAL_NO_CATALOGO})`],
@@ -427,8 +434,8 @@ function App() {
                   onClick={() => setAba(id)}
                   className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
                     aba === id
-                      ? "border-slate-900 text-slate-900"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
+                      ? "border-acento-texto text-acento-texto"
+                      : "border-transparent text-suave hover:text-texto"
                   }`}
                 >
                   {rotulo}
@@ -451,7 +458,7 @@ function App() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Filtrar por nome ou descrição..."
-                    className="w-64 max-w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-slate-500"
+                    className="w-64 max-w-full rounded-md border border-borda-controle bg-painel px-3 py-1.5 text-sm outline-none focus:border-acento-texto"
                   />
                   <button
                     onClick={() => setAbertas(new Set(categorias.map((c) => c.nome)))}
@@ -478,7 +485,7 @@ function App() {
                     />
                   ))}
                   {filteredCategorias.length === 0 && (
-                    <p className="col-span-full text-center text-sm text-slate-500">
+                    <p className="col-span-full text-center text-sm text-suave">
                       Nenhum aplicativo encontrado para "{search}".
                     </p>
                   )}
@@ -490,9 +497,9 @@ function App() {
       </main>
 
       {secao === "instalar" && (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-borda bg-painel/95 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-            <span className="text-sm font-medium text-slate-700">
+            <span className="text-sm font-medium text-texto">
               {selected.size} app{selected.size === 1 ? "" : "s"} selecionado
               {selected.size === 1 ? "" : "s"}
             </span>
@@ -507,7 +514,7 @@ function App() {
               <button
                 onClick={() => startInstall()}
                 disabled={!wingetReady || selected.size === 0 || installing}
-                className="whitespace-nowrap rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                className="whitespace-nowrap rounded-md bg-acento px-4 py-1.5 text-sm font-medium text-sobre-solido transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:bg-desabilitado disabled:text-texto-desabilitado"
               >
                 {installing ? "Instalando..." : "Instalar agora"}
               </button>

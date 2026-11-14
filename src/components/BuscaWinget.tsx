@@ -58,34 +58,34 @@ export function BuscaWinget({ selected, catalogoPorWinget, onAdicionar, onMarcar
         onChange={(e) => setConsulta(e.target.value)}
         placeholder="Buscar no repositório do winget (ex.: vlc, 7zip, obs)..."
         autoFocus
-        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500"
+        className="w-full rounded-md border border-borda-controle bg-painel px-3 py-2 text-sm outline-none focus:border-acento-texto"
       />
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-suave">
         Pesquisa em todo o repositório do winget. Os apps adicionados vão para a seção
         "Adicionados da busca" e entram nos perfis salvos.
       </p>
 
       <div className="mt-4" aria-live="polite">
         {estado.tipo === "ocioso" && (
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-sm text-suave">
             Digite pelo menos {MIN_CARACTERES} letras para buscar.
           </p>
         )}
         {estado.tipo === "carregando" && (
-          <p className="text-center text-sm text-slate-500">Buscando no winget...</p>
+          <p className="text-center text-sm text-suave">Buscando no winget...</p>
         )}
         {estado.tipo === "erro" && (
-          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
+          <p role="alert" className="rounded-lg border border-erro-borda bg-erro-fundo px-4 py-2 text-sm text-erro-texto">
             Não foi possível buscar: {estado.texto}
           </p>
         )}
         {estado.tipo === "ok" && estado.resultados.length === 0 && (
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-sm text-suave">
             Nenhum pacote encontrado para "{estado.consulta}".
           </p>
         )}
         {estado.tipo === "ok" && estado.resultados.length > 0 && (
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <ul className="divide-y divide-divisor overflow-hidden rounded-xl border border-borda bg-painel shadow-sm">
             {estado.resultados.map((r) => {
               const doCatalogo = catalogoPorWinget.get(r.id.toLowerCase());
               const chave = doCatalogo ? doCatalogo.id : chaveDaBusca(r.id);
@@ -93,10 +93,10 @@ export function BuscaWinget({ selected, catalogoPorWinget, onAdicionar, onMarcar
               return (
                 <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-slate-800" title={r.nome}>
+                    <span className="block truncate text-sm font-medium text-texto" title={r.nome}>
                       {r.nome}
                     </span>
-                    <span className="block truncate text-xs text-slate-500">
+                    <span className="block truncate text-xs text-suave">
                       <span className="font-mono">{r.id}</span>
                       {r.versao && <> · v{r.versao}</>}
                       {doCatalogo && <> · já está no catálogo</>}
@@ -106,7 +106,7 @@ export function BuscaWinget({ selected, catalogoPorWinget, onAdicionar, onMarcar
                     type="button"
                     disabled={marcado}
                     onClick={() => (doCatalogo ? onMarcarCatalogo(doCatalogo) : onAdicionar(r))}
-                    className="shrink-0 rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                    className="shrink-0 rounded-md bg-acento px-3 py-1 text-xs font-medium text-sobre-solido transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:bg-desabilitado disabled:text-suave"
                   >
                     {marcado ? "Adicionado ✓" : doCatalogo ? "Marcar" : "Adicionar"}
                   </button>

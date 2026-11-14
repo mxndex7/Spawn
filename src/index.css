@@ -1,11 +1,156 @@
 @import "tailwindcss";
 
-/* Cor da marca (violeta do Spawn), para uso futuro: bg-spawn, text-spawn etc. */
+/* Tema escuro por classe: `dark` em <html> (aplicada por public/tema.js e pelo seletor). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Cor da marca (violeta do Spawn). Fixa nos dois temas; para a UI use os tokens abaixo. */
 @theme {
   --color-spawn: #6C5CE7;
 }
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+/*
+ * Tokens de cor do tema. Contraste conferido (WCAG 2.x): texto >= 4,5:1 e elementos de UI
+ * >= 3:1 nos pares em que são usados. `borda`/`divisor` são decorativos (separam cards e
+ * linhas); bordas de controles usam `borda-controle`. `texto-desabilitado`/`desabilitado`
+ * só aparecem em controles desabilitados (isentos pela WCAG).
+ */
+:root {
+  --tema-canvas: #f1f5f9;
+  --tema-painel: #ffffff;
+  --tema-elevado: #f8fafc;
+  --tema-sutil: #f1f5f9;
+  --tema-borda: #e2e8f0;
+  --tema-divisor: #f1f5f9;
+  --tema-borda-controle: #7b8798;
+  --tema-texto: #1e293b;
+  --tema-suave: #475569;
+  --tema-texto-desabilitado: #94a3b8;
+  --tema-desabilitado: #e2e8f0;
+  --tema-acento: #6c5ce7;
+  --tema-acento-hover: #5a4bd6;
+  --tema-acento-texto: #5a4bd6;
+  --tema-sobre-solido: #ffffff;
+  --tema-perigo: #b91c1c;
+  --tema-perigo-hover: #991b1b;
+  --tema-aviso-solido: #b45309;
+  --tema-aviso-solido-hover: #92400e;
+  --tema-sobreposicao: rgb(15 23 42 / 0.4);
+
+  --tema-sucesso-fundo: #f0fdf4;
+  --tema-sucesso-borda: #86efac;
+  --tema-sucesso-texto: #166534;
+  --tema-erro-fundo: #fef2f2;
+  --tema-erro-borda: #fca5a5;
+  --tema-erro-texto: #991b1b;
+  --tema-aviso-fundo: #fffbeb;
+  --tema-aviso-fundo-forte: #fef3c7;
+  --tema-aviso-borda: #fcd34d;
+  --tema-aviso-texto: #78350f;
+  --tema-info-fundo: #eff6ff;
+  --tema-info-borda: #93c5fd;
+  --tema-info-texto: #1e40af;
+}
+
+:root.dark {
+  --tema-canvas: #0e1014;
+  --tema-painel: #161922;
+  --tema-elevado: #1e2230;
+  --tema-sutil: #0e1014;
+  --tema-borda: #232734;
+  --tema-divisor: #232734;
+  --tema-borda-controle: #6b7389;
+  --tema-texto: #f2f3f5;
+  --tema-suave: #a3aab8;
+  --tema-texto-desabilitado: #5c6375;
+  --tema-desabilitado: #232734;
+  --tema-acento: #6c5ce7;
+  --tema-acento-hover: #5a4bd6;
+  --tema-acento-texto: #9a8ff5;
+  --tema-sobre-solido: #ffffff;
+  --tema-perigo: #b91c1c;
+  --tema-perigo-hover: #991b1b;
+  --tema-aviso-solido: #b45309;
+  --tema-aviso-solido-hover: #92400e;
+  --tema-sobreposicao: rgb(0 0 0 / 0.6);
+
+  --tema-sucesso-fundo: #0f2a1a;
+  --tema-sucesso-borda: #1f6b3a;
+  --tema-sucesso-texto: #86efac;
+  --tema-erro-fundo: #2d1416;
+  --tema-erro-borda: #7f1d1d;
+  --tema-erro-texto: #fca5a5;
+  --tema-aviso-fundo: #2a2010;
+  --tema-aviso-fundo-forte: #3a2c12;
+  --tema-aviso-borda: #7c5a12;
+  --tema-aviso-texto: #fcd34d;
+  --tema-info-fundo: #13203a;
+  --tema-info-borda: #1e3a8a;
+  --tema-info-texto: #93c5fd;
+}
+
+/* Utilitários semânticos: bg-canvas, bg-painel, border-borda, text-texto, text-suave etc. */
+@theme inline {
+  --color-canvas: var(--tema-canvas);
+  --color-painel: var(--tema-painel);
+  --color-elevado: var(--tema-elevado);
+  --color-sutil: var(--tema-sutil);
+  --color-borda: var(--tema-borda);
+  --color-divisor: var(--tema-divisor);
+  --color-borda-controle: var(--tema-borda-controle);
+  --color-texto: var(--tema-texto);
+  --color-suave: var(--tema-suave);
+  --color-texto-desabilitado: var(--tema-texto-desabilitado);
+  --color-desabilitado: var(--tema-desabilitado);
+  --color-acento: var(--tema-acento);
+  --color-acento-hover: var(--tema-acento-hover);
+  --color-acento-texto: var(--tema-acento-texto);
+  --color-sobre-solido: var(--tema-sobre-solido);
+  --color-perigo: var(--tema-perigo);
+  --color-perigo-hover: var(--tema-perigo-hover);
+  --color-aviso-solido: var(--tema-aviso-solido);
+  --color-aviso-solido-hover: var(--tema-aviso-solido-hover);
+  --color-sobreposicao: var(--tema-sobreposicao);
+
+  --color-sucesso-fundo: var(--tema-sucesso-fundo);
+  --color-sucesso-borda: var(--tema-sucesso-borda);
+  --color-sucesso-texto: var(--tema-sucesso-texto);
+  --color-erro-fundo: var(--tema-erro-fundo);
+  --color-erro-borda: var(--tema-erro-borda);
+  --color-erro-texto: var(--tema-erro-texto);
+  --color-aviso-fundo: var(--tema-aviso-fundo);
+  --color-aviso-fundo-forte: var(--tema-aviso-fundo-forte);
+  --color-aviso-borda: var(--tema-aviso-borda);
+  --color-aviso-texto: var(--tema-aviso-texto);
+  --color-info-fundo: var(--tema-info-fundo);
+  --color-info-borda: var(--tema-info-borda);
+  --color-info-texto: var(--tema-info-texto);
+}
+
+@layer base {
+  /* Scrollbars, <select> e demais controles nativos acompanham o tema. */
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    /* Fundo já no tema certo antes de o React montar (evita flash). */
+    background-color: var(--tema-canvas);
+    color: var(--tema-texto);
+  }
+
+  ::placeholder {
+    color: var(--tema-suave);
+    opacity: 1;
+  }
+
+  /* Foco visível com a cor de acento (inputs usam a borda de foco no lugar). */
+  :focus-visible {
+    outline: 2px solid var(--tema-acento-texto);
+    outline-offset: 2px;
+  }
 }

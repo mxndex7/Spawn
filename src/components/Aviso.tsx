@@ -11,8 +11,8 @@ interface Props {
 export function Aviso({ aviso, onClose }: Props) {
   const cores =
     aviso.tipo === "erro"
-      ? "border-red-300 bg-red-50 text-red-800"
-      : "border-green-300 bg-green-50 text-green-800";
+      ? "border-erro-borda bg-erro-fundo text-erro-texto"
+      : "border-sucesso-borda bg-sucesso-fundo text-sucesso-texto";
   return (
     <div
       role={aviso.tipo === "erro" ? "alert" : "status"}

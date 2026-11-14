@@ -98,6 +98,19 @@ ao usuário em português.
   CSP do Tauri; por isso `vite.config.ts` envia a `devCsp` como cabeçalho. Para auditar
   violações: abrir o exe com `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`
   e conectar por CDP (violações aparecem como `securitypolicyviolation`/log de erro).
+- **Tema** (claro/escuro/sistema): variante `dark` por classe em `<html>`
+  (`@custom-variant dark` em `src/index.css`). **Não use classes de cor fixas** (`slate-*`,
+  `white`, `red-*`...) nos `.tsx`: use os tokens de `index.css` (`--tema-*` no `:root`/`:root.dark`,
+  expostos por `@theme inline` como `bg-canvas`, `bg-painel`, `bg-elevado`, `bg-sutil`,
+  `border-borda`, `border-borda-controle`, `text-texto`, `text-suave`, `bg-acento`,
+  `text-acento-texto`, `text-sobre-solido`, `bg-perigo` e `{sucesso,erro,aviso,info}-{fundo,borda,texto}`).
+  Exceção única: `text-white` nas iniciais sobre a `cor` da categoria. Token novo = valor claro e
+  escuro + contraste conferido (texto >= 4,5:1, UI >= 3:1). O acento é o violeta da marca nos
+  dois temas (decidido; não voltar ao slate-900); o violeta `#6C5CE7` não é cor de
+  texto no escuro (use `acento-texto`). `public/tema.js` aplica a classe antes do bundle (externo
+  porque a CSP não tem `unsafe-inline`; mesma chave/valores de `src/tema.ts`: `localStorage`
+  `spawn-tema` = `claro|escuro|sistema`, tudo em try/catch). Logo: `spawn-logo-light.svg` no claro e
+  `spawn-logo-dark.svg` no escuro (`dark:hidden` / `hidden dark:block`).
 - UI: categorias começam recolhidas; estado de seleção é um `Set` de chaves (ids do catálogo ou
   `winget:<id>`); não há virtualização (medido: marcar um card com 370 expandidos leva ~20-60 ms
   em dev) — só adicionar se a lista crescer muito.

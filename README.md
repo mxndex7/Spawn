@@ -166,6 +166,16 @@ Aba **Desinstalar** (só com o app elevado). O motor é o
   ser removida manualmente; o BCU é baixado de novo na pasta nova.
 - Roteiro de teste manual: [docs/teste-desinstalador-vm.md](docs/teste-desinstalador-vm.md).
 
+## Tema
+
+Claro, escuro ou "Sistema" (padrão, acompanha o Windows mesmo com o app aberto), no seletor ao
+lado das abas Instalar/Desinstalar. A escolha fica no `localStorage` (chave `spawn-tema`); sem
+storage, vale "Sistema". As cores são tokens semânticos (`bg-canvas`, `bg-painel`, `text-texto`,
+`text-suave`, `bg-acento`, `text-erro-texto` etc.) definidos em [src/index.css](src/index.css),
+com contraste WCAG conferido nos dois temas (texto >= 4,5:1, controles >= 3:1). O
+[public/tema.js](public/tema.js) aplica a classe `dark` no `<html>` antes do primeiro desenho
+(arquivo externo porque a CSP não permite script inline).
+
 ## Segurança do webview
 
 - **CSP restritiva** (`src-tauri/tauri.conf.json`): só recursos do próprio app, sem scripts
@@ -223,6 +233,9 @@ src/                     frontend React + TS
                          aba Desinstalar (Desinstalador, ConfirmarDesinstalacao, ConfirmarForcar,
                          PainelDesinstalacao)
   App.tsx                seções Instalar | Desinstalar, abas, seleção, filtro, perfis e instalação
+  index.css              tokens de cor do tema (claro/escuro) e variante `dark` por classe
+  tema.ts                preferência de tema (useTema): localStorage + prefers-color-scheme
+public/tema.js           aplica o tema antes do bundle (sem flash; CSP sem inline)
 scripts/
   validar-catalogo.mjs   npm run catalogo:validar (winget show / choco search)
 src-tauri/
