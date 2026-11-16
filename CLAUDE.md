@@ -110,11 +110,27 @@ ao usuário em português.
   `white`, `red-*`...) nos `.tsx`: use os tokens de `index.css` (`--tema-*` no `:root`/`:root.dark`,
   expostos por `@theme inline` como `bg-canvas`, `bg-painel`, `bg-elevado`, `bg-sutil`,
   `border-borda`, `border-borda-controle`, `text-texto`, `text-suave`, `bg-acento`,
-  `text-acento-texto`, `text-sobre-solido`, `bg-perigo` e `{sucesso,erro,aviso,info}-{fundo,borda,texto}`).
-  Token novo = valor claro e
-  escuro + contraste conferido (texto >= 4,5:1, UI >= 3:1). O acento é o violeta da marca nos
-  dois temas (decidido; não voltar ao slate-900); o violeta `#6C5CE7` não é cor de
-  texto no escuro (use `acento-texto`). `public/tema.js` aplica a classe antes do bundle (externo
+  `text-acento-texto`, `border-acento-borda`, `bg-acento-fundo`, `text-sobre-acento`,
+  `text-sobre-solido`, `bg-perigo` e `{sucesso,erro,aviso,info}-{fundo,borda,texto}`).
+  Token novo = valor claro e escuro + contraste conferido (texto >= 4,5:1, UI >= 3:1). O acento
+  é o âmbar `#F2B705` nos dois temas (decidido; não voltar ao violeta nem ao slate-900). O âmbar
+  tem 1,8:1 sobre branco, então no claro não é cor de texto nem de borda: texto em
+  `acento-texto`, borda/foco em `acento-borda`. **Texto sobre `bg-acento` é sempre
+  `text-sobre-acento` (tinta `#0E1014`), nunca branco.** `bg-acento` só no botão principal, no
+  checkbox marcado e na barra de progresso; seleção de linha = `bg-acento-fundo` +
+  `border-l-2 border-acento-borda` (as demais linhas com `border-transparent`); número da fila e
+  contagem de marcados = `text-acento-texto`. O `aviso` é laranja, para não se confundir com o
+  acento. Todo checkbox usa a classe `.caixa` (`@layer components` em `index.css`; marcado pela
+  borda + ✓ em tinta), nunca `accent-color`; os rádios usam `accent-acento-borda`. Raios:
+  `rounded-controle` (4px) em controles, `rounded-painel` (6px) em painéis/modais, 0 em linhas de
+  lista; sombra só em modal. Sem CAIXA ALTA espaçada, gradiente ou pílula; sentence case. As
+  cores por categoria (`cor` do catálogo) não são usadas na UI (o campo continua no JSON, no tipo
+  e no validador).
+- **Fontes:** IBM Plex Sans (400/500/600) e IBM Plex Mono (400/500) embutidas em
+  `src/assets/fontes/` (`@font-face` em `index.css`, 'self' na CSP), copiadas dos pacotes
+  `@fontsource/ibm-plex-*` baixados com `npm pack` fora do repo (não entram no `package.json`;
+  versão em `THIRD_PARTY_NOTICES.md`). `font-mono` só para dados que são código ou número
+  tabular: `winget_id`, linha de log, números da fila, versão/tamanho no desinstalador. `public/tema.js` aplica a classe antes do bundle (externo
   porque a CSP não tem `unsafe-inline`; mesma chave/valores de `src/tema.ts`: `localStorage`
   `spawn-tema` = `claro|escuro|sistema`, tudo em try/catch). Logo: `spawn-logo-light.svg` no claro e
   `spawn-logo-dark.svg` no escuro (`dark:hidden` / `hidden dark:block`).
@@ -130,13 +146,22 @@ ao usuário em português.
   não entram no `package.json`. `src/assets/icones/glifos.json` diz o glifo Lucide de cada
   categoria e o de "busca" (pacote); categoria nova = entrada nova lá + `--gerar`. O componente
   `IconeApp` carrega tudo com `import.meta.glob(..., { query: "?no-inline" })` (arquivos 'self',
-  fora do bundle); o arredondamento e o anel de 1 px (`outline-texto/25`) ficam no componente. O
+  fora do bundle); o tamanho (24px), o arredondamento e o anel de 1 px (`outline-texto/15`) ficam
+  no componente; sem ícone de marca, mostra o glifo da categoria num quadrado `bg-sutil`. O
   perfil em Rust ignora o campo (`AppDoCatalogo` sem `deny_unknown_fields`). Mudou o mapeamento
   ou a versão de uma fonte? Atualize `THIRD_PARTY_NOTICES.md` (lista de licenças próprias que o
   script imprime). Ícones do Simple Icons com licença própria (CC-BY, CC-BY-SA, GPL, AGPL etc.)
   **ficam, com atribuição** na tabela do `THIRD_PARTY_NOTICES.md` (decidido; não zerar por causa
   da licença): ícone novo desse tipo = linha nova na tabela.
-- UI: categorias começam recolhidas; estado de seleção é um `Set` de chaves (ids do catálogo ou
-  `winget:<id>`); não há virtualização (medido: marcar um card com 370 expandidos leva ~20-60 ms
-  em dev) — só adicionar se a lista crescer muito.
+- UI (seção Instalar): topo de 48px + grade `lateral 232px | lista | fila 288px`, cada coluna
+  com rolagem própria. `BarraLateral` (filtro, categorias com contagem, "Buscar no winget"),
+  `ListaCatalogo`/`LinhaApp` (todas as categorias em sequência, sem recolher, cabeçalho
+  `sticky`; a categoria ativa da lateral é calculada no `onScroll` pelo `offsetTop` das seções) e
+  `Fila` (ordem de instalação; durante a instalação vira o painel de progresso — não há modal, a
+  lista fica `inert` e a lateral sem cliques). Abaixo de 900px a lateral some e filtro + `<select>`
+  de categoria aparecem no topo da lista. Janela padrão 1180×760, `minWidth` 760. Glifos Lucide
+  monocromáticos via máscara (`Glifo.tsx`, classe `.glifo`). Estado de seleção é um `Set` de
+  chaves (ids do catálogo ou `winget:<id>`) cuja ordem de inserção é a ordem da fila; não há
+  virtualização (medido: marcar um card com 370 expandidos leva ~20-60 ms em dev) — só adicionar
+  se a lista crescer muito.
 - Mudou comando, formato de perfil ou código de saída? Atualize README, este arquivo e os testes.

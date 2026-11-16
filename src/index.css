@@ -3,87 +3,108 @@
 /* Tema escuro por classe: `dark` em <html> (aplicada por public/tema.js e pelo seletor). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Cor da marca (violeta do Spawn). Fixa nos dois temas; para a UI use os tokens abaixo. */
+/* Fontes embutidas (IBM Plex, SIL OFL 1.1; ver THIRD_PARTY_NOTICES.md). A CSP não permite CDN.
+   Mono só para dados que são código ou número tabular (winget_id, log, números da fila). */
+@font-face { font-family: "Plex Sans"; src: url("./assets/fontes/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url("./assets/fontes/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url("./assets/fontes/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("./assets/fontes/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("./assets/fontes/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* Cor da marca (âmbar do Spawn), fixa nos dois temas; para a UI use os tokens abaixo. */
 @theme {
-  --color-spawn: #6C5CE7;
+  --color-spawn: #F2B705;
+  --font-sans: "Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Plex Mono", Consolas, ui-monospace, monospace;
+  --radius-controle: 4px;
+  --radius-painel: 6px;
 }
 
 /*
- * Tokens de cor do tema. Contraste conferido (WCAG 2.x): texto >= 4,5:1 e elementos de UI
- * >= 3:1 nos pares em que são usados. `borda`/`divisor` são decorativos (separam cards e
- * linhas); bordas de controles usam `borda-controle`. `texto-desabilitado`/`desabilitado`
- * só aparecem em controles desabilitados (isentos pela WCAG).
+ * Tokens de cor do tema. Contraste conferido (WCAG 2.x): texto >= 6,2:1, acento-texto >= 5,8:1,
+ * borda-controle e acento-borda >= 3,3:1 sobre os fundos em que aparecem. `borda`/`divisor` são
+ * decorativos; `texto-desabilitado`/`desabilitado` só em controles desabilitados (isentos).
+ * O âmbar (`acento`) não é cor de texto nem de borda no claro (1,8:1 sobre branco): use
+ * `acento-texto`/`acento-borda`. Texto sobre `acento` é sempre `sobre-acento` (tinta), nunca branco.
+ * `bg-acento` só no botão principal, no checkbox marcado e na barra de progresso.
  */
 :root {
-  --tema-canvas: #f1f5f9;
+  --tema-canvas: #f3f4f5;
   --tema-painel: #ffffff;
-  --tema-elevado: #f8fafc;
-  --tema-sutil: #f1f5f9;
-  --tema-borda: #e2e8f0;
-  --tema-divisor: #f1f5f9;
-  --tema-borda-controle: #7b8798;
-  --tema-texto: #1e293b;
-  --tema-suave: #475569;
-  --tema-texto-desabilitado: #94a3b8;
-  --tema-desabilitado: #e2e8f0;
-  --tema-acento: #6c5ce7;
-  --tema-acento-hover: #5a4bd6;
-  --tema-acento-texto: #5a4bd6;
+  --tema-elevado: #f8f9fa;
+  --tema-sutil: #eceef0;
+  --tema-borda: #e3e5e8;
+  --tema-divisor: #eef0f2;
+  --tema-borda-controle: #7b8290;
+  --tema-texto: #15171a;
+  --tema-suave: #565b63;
+  --tema-texto-desabilitado: #9aa0a8;
+  --tema-desabilitado: #e3e5e8;
+  --tema-acento: #f2b705;
+  --tema-acento-hover: #e0a800;
+  --tema-acento-texto: #7a5900;
+  --tema-acento-borda: #a67c00;
+  --tema-acento-fundo: #fff8e1;
+  --tema-sobre-acento: #0e1014;
   --tema-sobre-solido: #ffffff;
   --tema-perigo: #b91c1c;
   --tema-perigo-hover: #991b1b;
-  --tema-aviso-solido: #b45309;
-  --tema-aviso-solido-hover: #92400e;
-  --tema-sobreposicao: rgb(15 23 42 / 0.4);
+  --tema-aviso-solido: #c2410c;
+  --tema-aviso-solido-hover: #9a3412;
+  --tema-sobreposicao: rgb(14 16 20 / 0.45);
 
-  --tema-sucesso-fundo: #f0fdf4;
-  --tema-sucesso-borda: #86efac;
-  --tema-sucesso-texto: #166534;
-  --tema-erro-fundo: #fef2f2;
-  --tema-erro-borda: #fca5a5;
+  --tema-sucesso-fundo: #edf7f0;
+  --tema-sucesso-borda: #86c99d;
+  --tema-sucesso-texto: #17643a;
+  --tema-erro-fundo: #fdf0f0;
+  --tema-erro-borda: #f0a3a3;
   --tema-erro-texto: #991b1b;
-  --tema-aviso-fundo: #fffbeb;
-  --tema-aviso-fundo-forte: #fef3c7;
-  --tema-aviso-borda: #fcd34d;
-  --tema-aviso-texto: #78350f;
-  --tema-info-fundo: #eff6ff;
-  --tema-info-borda: #93c5fd;
-  --tema-info-texto: #1e40af;
+  /* O aviso é laranja (não âmbar) para não se confundir com o acento. */
+  --tema-aviso-fundo: #fff1e6;
+  --tema-aviso-fundo-forte: #ffe2cc;
+  --tema-aviso-borda: #f5a65b;
+  --tema-aviso-texto: #9a3412;
+  --tema-info-fundo: #eef4fd;
+  --tema-info-borda: #93b7ee;
+  --tema-info-texto: #1e4fa8;
 }
 
 :root.dark {
   --tema-canvas: #0e1014;
-  --tema-painel: #161922;
-  --tema-elevado: #1e2230;
-  --tema-sutil: #0e1014;
-  --tema-borda: #232734;
-  --tema-divisor: #232734;
-  --tema-borda-controle: #6b7389;
-  --tema-texto: #f2f3f5;
-  --tema-suave: #a3aab8;
-  --tema-texto-desabilitado: #5c6375;
-  --tema-desabilitado: #232734;
-  --tema-acento: #6c5ce7;
-  --tema-acento-hover: #5a4bd6;
-  --tema-acento-texto: #9a8ff5;
+  --tema-painel: #15181d;
+  --tema-elevado: #1c2026;
+  --tema-sutil: #1c2026;
+  --tema-borda: #262a31;
+  --tema-divisor: #1f2329;
+  --tema-borda-controle: #6e7581;
+  --tema-texto: #edeef0;
+  --tema-suave: #9ba1ab;
+  --tema-texto-desabilitado: #5a606b;
+  --tema-desabilitado: #262a31;
+  --tema-acento: #f2b705;
+  --tema-acento-hover: #ffc61a;
+  --tema-acento-texto: #f2b705;
+  --tema-acento-borda: #f2b705;
+  --tema-acento-fundo: #221e10;
+  --tema-sobre-acento: #0e1014;
   --tema-sobre-solido: #ffffff;
   --tema-perigo: #b91c1c;
   --tema-perigo-hover: #991b1b;
-  --tema-aviso-solido: #b45309;
-  --tema-aviso-solido-hover: #92400e;
+  --tema-aviso-solido: #c2410c;
+  --tema-aviso-solido-hover: #9a3412;
   --tema-sobreposicao: rgb(0 0 0 / 0.6);
 
-  --tema-sucesso-fundo: #0f2a1a;
+  --tema-sucesso-fundo: #10241a;
   --tema-sucesso-borda: #1f6b3a;
-  --tema-sucesso-texto: #86efac;
-  --tema-erro-fundo: #2d1416;
+  --tema-sucesso-texto: #86e0a6;
+  --tema-erro-fundo: #2a1416;
   --tema-erro-borda: #7f1d1d;
   --tema-erro-texto: #fca5a5;
-  --tema-aviso-fundo: #2a2010;
-  --tema-aviso-fundo-forte: #3a2c12;
-  --tema-aviso-borda: #7c5a12;
-  --tema-aviso-texto: #fcd34d;
-  --tema-info-fundo: #13203a;
+  --tema-aviso-fundo: #2a1a10;
+  --tema-aviso-fundo-forte: #3a2412;
+  --tema-aviso-borda: #8a4513;
+  --tema-aviso-texto: #fdba74;
+  --tema-info-fundo: #12203a;
   --tema-info-borda: #1e3a8a;
   --tema-info-texto: #93c5fd;
 }
@@ -104,6 +125,9 @@
   --color-acento: var(--tema-acento);
   --color-acento-hover: var(--tema-acento-hover);
   --color-acento-texto: var(--tema-acento-texto);
+  --color-acento-borda: var(--tema-acento-borda);
+  --color-acento-fundo: var(--tema-acento-fundo);
+  --color-sobre-acento: var(--tema-sobre-acento);
   --color-sobre-solido: var(--tema-sobre-solido);
   --color-perigo: var(--tema-perigo);
   --color-perigo-hover: var(--tema-perigo-hover);
@@ -137,7 +161,9 @@
 
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
     /* Fundo já no tema certo antes de o React montar (evita flash). */
     background-color: var(--tema-canvas);
     color: var(--tema-texto);
@@ -148,9 +174,66 @@
     opacity: 1;
   }
 
-  /* Foco visível com a cor de acento (inputs usam a borda de foco no lugar). */
+  /* Foco visível com a borda de acento (inputs usam a borda de foco no lugar). */
   :focus-visible {
-    outline: 2px solid var(--tema-acento-texto);
+    outline: 2px solid var(--tema-acento-borda);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Checkbox próprio: o âmbar sobre branco tem 1,8:1, então o estado marcado aparece pela borda
+     (acento-borda) e pelo ✓ em tinta. Não usar `accent-color` nativo. */
+  .caixa {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin: 0;
+    border: 1.5px solid var(--tema-borda-controle);
+    border-radius: 3px;
+    background: var(--tema-painel);
+    display: grid;
+    place-content: center;
+    cursor: pointer;
+  }
+  .caixa:checked {
+    background: var(--tema-acento);
+    border-color: var(--tema-acento-borda);
+  }
+  .caixa:checked::after {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--tema-sobre-acento);
+    border-bottom: 2px solid var(--tema-sobre-acento);
+    transform: translateY(-1px) rotate(-45deg);
+  }
+  .caixa:disabled {
+    background: var(--tema-desabilitado);
+    border-color: var(--tema-desabilitado);
+    cursor: not-allowed;
+  }
+
+  /* Glifo monocromático: o SVG Lucide gerado (traço branco fixo) vira máscara na cor do texto. */
+  .glifo {
+    display: inline-block;
+    background-color: currentColor;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
   }
 }

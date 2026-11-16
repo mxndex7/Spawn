@@ -17,9 +17,10 @@ import type {
   ResultadoBusca,
 } from "./types";
 import { BuscaWinget, chaveDaBusca } from "./components/BuscaWinget";
-import { CategorySection } from "./components/CategorySection";
+import { BarraLateral } from "./components/BarraLateral";
+import { ListaCatalogo } from "./components/ListaCatalogo";
+import { Fila } from "./components/Fila";
 import { WingetMissingBanner } from "./components/WingetMissingBanner";
-import { InstallProgressPanel } from "./components/InstallProgressPanel";
 import { NotElevatedBanner } from "./components/NotElevatedBanner";
 import { Aviso, type AvisoInfo } from "./components/Aviso";
 import { Desinstalador } from "./components/Desinstalador";
@@ -29,13 +30,11 @@ const catalogo = catalogoData as Catalogo;
 
 type WingetStatus = "checking" | "ok" | { error: string };
 
-const BOTAO_SECUNDARIO =
-  "whitespace-nowrap rounded-md border border-borda-controle bg-painel px-3 py-1 text-xs font-medium text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:text-texto-desabilitado";
-
 const SECAO_BUSCA = "Adicionados da busca";
+/** Valor do `<select>` de categorias (telas estreitas) que abre a busca no winget. */
+const OPCAO_BUSCA = "__busca__";
 /** Item do catálogo oferecido quando o BCU não acha o runtime (id confirmado no winget). */
 const ID_RUNTIME_DO_BCU = "dotnetdesktop8";
-const TOTAL_NO_CATALOGO = catalogo.categorias.reduce((n, c) => n + c.apps.length, 0);
 
 /** Minúsculas e sem acentos, para a busca por nome/descrição não depender deles. */
 function normalizar(texto: string): string {
@@ -74,8 +73,10 @@ function App() {
   const [aba, setAba] = useState<"catalogo" | "busca">("catalogo");
   const [secao, setSecao] = useState<"instalar" | "desinstalar">("instalar");
   const [desinstalando, setDesinstalando] = useState(false);
-  // Categorias expandidas (por nome); começam todas recolhidas.
-  const [abertas, setAbertas] = useState<Set<string>>(new Set());
+  // Categoria visível na lista (destacada na lateral); null = a primeira.
+  const [ativa, setAtiva] = useState<string | null>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
+  const secoes = useRef(new Map<string, HTMLElement>());
   // Apps que o catálogo não conhece: adicionados pela busca ou vindos de perfis.
   const [customApps, setCustomApps] = useState<AppEntry[]>([]);
 
@@ -95,7 +96,8 @@ function App() {
   const categorias = useMemo<Categoria[]>(
     () =>
       customApps.length > 0
-        ? [{ nome: SECAO_BUSCA, cor: "#64748b", apps: customApps }, ...catalogo.categorias]
+        ? // `cor` não é mais usada na UI; fica vazia nesta seção sintética.
+          [{ nome: SECAO_BUSCA, cor: "", apps: customApps }, ...catalogo.categorias]
         : catalogo.categorias,
     [customApps],
   );
@@ -141,6 +143,12 @@ function App() {
       .filter((categoria) => categoria.apps.length > 0);
   }, [termoBusca, categorias]);
 
+  // Filtro novo: volta ao topo da lista.
+  useEffect(() => {
+    if (listaRef.current) listaRef.current.scrollTop = 0;
+    setAtiva(null);
+  }, [termoBusca]);
+
   function toggleApp(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -161,17 +169,29 @@ function App() {
     });
   }
 
-  function alternarCategoria(nome: string) {
-    setAbertas((prev) => {
-      const next = new Set(prev);
-      if (next.has(nome)) next.delete(nome);
-      else next.add(nome);
-      return next;
+  /** Rola a lista até a categoria (sai da busca, se for o caso). */
+  function irPara(nome: string) {
+    setAba("catalogo");
+    // Espera o commit: vindo da busca (ou de outra seção) a lista ainda não está montada.
+    requestAnimationFrame(() => {
+      const el = secoes.current.get(nome);
+      const lista = listaRef.current;
+      if (el && lista) lista.scrollTo({ top: el.offsetTop });
+      setAtiva(nome);
     });
   }
 
-  function abrirCategoria(nome: string) {
-    setAbertas((prev) => new Set(prev).add(nome));
+  /** Categoria visível: a última cujo topo já passou do topo da lista. */
+  function aoRolar() {
+    const lista = listaRef.current;
+    if (!lista) return;
+    const topo = lista.scrollTop + 8;
+    let atual: string | null = null;
+    for (const c of filteredCategorias) {
+      const el = secoes.current.get(c.nome);
+      if (el && el.offsetTop <= topo) atual = c.nome;
+    }
+    setAtiva(atual);
   }
 
   /** Adiciona um resultado da busca como app customizado (chave `winget:<id>`) e o marca. */
@@ -183,14 +203,11 @@ function App() {
         : [...prev, { id: chave, nome: r.nome, descricao: r.id, winget_id: r.id }],
     );
     setSelected((prev) => new Set(prev).add(chave));
-    abrirCategoria(SECAO_BUSCA);
   }
 
   /** O resultado já existe no catálogo: só marca a entrada do catálogo. */
   function marcarDoCatalogo(app: AppEntry) {
     setSelected((prev) => new Set(prev).add(app.id));
-    const categoria = catalogo.categorias.find((c) => c.apps.some((a) => a.id === app.id));
-    if (categoria) abrirCategoria(categoria.nome);
   }
 
   function removerCustom(id: string) {
@@ -240,17 +257,9 @@ function App() {
       .map((a) => ({ ...a, descricao: a.winget_id }));
     setCustomApps(novos);
     setSelected(new Set(perfil.apps.map((a) => a.id)));
-    // Abre as categorias que têm apps marcados pelo perfil.
-    const ids = new Set(perfil.apps.map((a) => a.id));
-    setAbertas(
-      new Set([
-        ...(novos.length > 0 ? [SECAO_BUSCA] : []),
-        ...catalogo.categorias.filter((c) => c.apps.some((a) => ids.has(a.id))).map((c) => c.nome),
-      ]),
-    );
     setAviso({
       tipo: "ok",
-      texto: `Perfil "${perfil.nome}" carregado: ${perfil.apps.length} app(s) marcado(s).`,
+      texto: `Perfil "${perfil.nome}" carregado: ${perfil.apps.length} app(s) na fila.`,
     });
   }
 
@@ -331,16 +340,15 @@ function App() {
     }
   }
 
-  /** Vindo do desinstalador: marca o .NET 8 Desktop Runtime e volta para a aba Instalar. */
+  /** Vindo do desinstalador: põe o .NET 8 Desktop Runtime na fila e volta para a aba Instalar. */
   function prepararInstalacaoDoRuntime() {
     const categoria = catalogo.categorias.find((c) => c.apps.some((a) => a.id === ID_RUNTIME_DO_BCU));
     setSelected((prev) => new Set(prev).add(ID_RUNTIME_DO_BCU));
-    if (categoria) abrirCategoria(categoria.nome);
-    setAba("catalogo");
     setSecao("instalar");
+    if (categoria) irPara(categoria.nome);
     setAviso({
       tipo: "ok",
-      texto: "O .NET 8 Desktop Runtime foi marcado. Clique em \"Instalar agora\" e depois volte à aba Desinstalar.",
+      texto: "O .NET 8 Desktop Runtime entrou na fila. Instale e depois volte à aba Desinstalar.",
     });
   }
 
@@ -348,188 +356,161 @@ function App() {
   // Não troca de seção no meio de uma instalação/desinstalação.
   const trocaBloqueada = installing || desinstalando;
 
+  const escolhidos = appsEscolhidos();
+  const posicoes = new Map(escolhidos.map((a, i) => [a.id, i + 1]));
+  const marcadosPorCategoria = new Map(
+    categorias.map((c) => [c.nome, c.apps.filter((a) => selected.has(a.id)).length]),
+  );
+  const categoriaAtiva = ativa ?? filteredCategorias[0]?.nome ?? null;
+
+  function aoFiltrar(texto: string) {
+    setSearch(texto);
+    setAba("catalogo");
+  }
+
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="sticky top-0 z-10 border-b border-borda bg-painel/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="sr-only">Spawn</h1>
-            {/* Uma logo por tema (o guia da marca proíbe a clara sobre fundo escuro). A oculta
-                fica com display:none e sai da árvore de acessibilidade. */}
-            <img src={logoClaro} alt="Spawn" className="h-8 w-auto dark:hidden" />
-            <img src={logoEscuro} alt="Spawn" className="hidden h-8 w-auto dark:block" />
-            <p className="text-xs text-suave">
-              {secao === "instalar"
-                ? "Selecione os apps e instale tudo de uma vez, sempre na versão mais recente."
-                : "Desinstale pelo Bulk Crap Uninstaller, com revisão dos restos e ponto de restauração."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <nav role="tablist" className="flex gap-1 rounded-lg bg-sutil p-1">
-              {(
-                [
-                  ["instalar", "Instalar"],
-                  ["desinstalar", "Desinstalar"],
-                ] as const
-              ).map(([id, rotulo]) => {
-                const semAdmin = id === "desinstalar" && !elevated;
-                return (
-                  <button
-                    key={id}
-                    role="tab"
-                    aria-selected={secao === id}
-                    disabled={semAdmin || (trocaBloqueada && secao !== id)}
-                    title={semAdmin ? "Requer o app rodando como administrador" : undefined}
-                    onClick={() => setSecao(id)}
-                    className={`rounded-md px-4 py-1 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-texto-desabilitado ${
-                      secao === id ? "bg-painel text-texto shadow-sm" : "text-suave hover:text-texto"
-                    }`}
-                  >
-                    {rotulo}
-                  </button>
-                );
-              })}
-            </nav>
-            <SeletorTema />
-          </div>
-          <div className={`flex flex-wrap items-center gap-2 ${secao === "instalar" ? "" : "invisible"}`}>
-            <button onClick={saveProfile} disabled={selected.size === 0 || installing} className={BOTAO_SECUNDARIO}>
-              Salvar perfil
-            </button>
-            <button onClick={loadProfile} disabled={installing} className={BOTAO_SECUNDARIO}>
-              Carregar perfil
-            </button>
-            <button onClick={exportWinget} disabled={selected.size === 0 || installing} className={BOTAO_SECUNDARIO}>
-              Exportar para winget (.json)
-            </button>
-          </div>
+    <div className="flex h-screen flex-col bg-canvas text-texto">
+      <header className="flex h-12 shrink-0 items-center gap-8 border-b border-borda bg-painel px-4">
+        <h1 className="sr-only">Spawn</h1>
+        {/* Uma logo por tema (o guia da marca proíbe a clara sobre fundo escuro). A oculta
+            fica com display:none e sai da árvore de acessibilidade. */}
+        <img src={logoClaro} alt="Spawn" className="h-6 w-auto dark:hidden" />
+        <img src={logoEscuro} alt="Spawn" className="hidden h-6 w-auto dark:block" />
+        <nav role="tablist" aria-label="Seção" className="flex h-full gap-6">
+          {(
+            [
+              ["instalar", "Instalar"],
+              ["desinstalar", "Desinstalar"],
+            ] as const
+          ).map(([id, rotulo]) => {
+            const semAdmin = id === "desinstalar" && !elevated;
+            const atual = secao === id;
+            return (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={atual}
+                disabled={semAdmin || (trocaBloqueada && !atual)}
+                title={semAdmin ? "Requer o app rodando como administrador" : undefined}
+                onClick={() => setSecao(id)}
+                className={`-mb-px border-b-2 text-sm font-medium disabled:cursor-not-allowed disabled:text-texto-desabilitado ${
+                  atual ? "border-acento-borda text-texto" : "border-transparent text-suave hover:text-texto"
+                }`}
+              >
+                {rotulo}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="ml-auto">
+          <SeletorTema />
         </div>
       </header>
 
-      {typeof wingetStatus === "object" && (
-        <WingetMissingBanner detail={wingetStatus.error} />
-      )}
+      {typeof wingetStatus === "object" && <WingetMissingBanner detail={wingetStatus.error} />}
       {!elevated && <NotElevatedBanner />}
       {aviso && <Aviso aviso={aviso} onClose={() => setAviso(null)} />}
 
-      <main className="mx-auto max-w-5xl px-4 pb-28 pt-4">
-        {secao === "desinstalar" && elevated ? (
-          <Desinstalador
-            onInstalarRuntime={prepararInstalacaoDoRuntime}
-            onOcupadoChange={setDesinstalando}
-          />
-        ) : (
-          <>
-            <div role="tablist" className="mb-4 flex gap-1 border-b border-borda">
-              {(
-                [
-                  ["catalogo", `Catálogo (${TOTAL_NO_CATALOGO})`],
-                  ["busca", "Buscar no winget"],
-                ] as const
-              ).map(([id, rotulo]) => (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={aba === id}
-                  onClick={() => setAba(id)}
-                  className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
-                    aba === id
-                      ? "border-acento-texto text-acento-texto"
-                      : "border-transparent text-suave hover:text-texto"
-                  }`}
-                >
-                  {rotulo}
-                </button>
-              ))}
-            </div>
-
-            {aba === "busca" ? (
-              <BuscaWinget
-                selected={selected}
-                catalogoPorWinget={catalogoPorWinget}
-                onAdicionar={adicionarDaBusca}
-                onMarcarCatalogo={marcarDoCatalogo}
+      {secao === "desinstalar" && elevated ? (
+        <main className="flex min-h-0 flex-1 flex-col bg-painel">
+          <Desinstalador onInstalarRuntime={prepararInstalacaoDoRuntime} onOcupadoChange={setDesinstalando} />
+        </main>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_288px] min-[900px]:grid-cols-[232px_minmax(0,1fr)_288px]">
+          <div
+            className={`hidden min-h-0 border-r border-borda bg-canvas min-[900px]:block ${
+              installing ? "pointer-events-none opacity-60" : ""
+            }`}
+          >
+            <BarraLateral
+              categorias={categorias}
+              marcadosPorCategoria={marcadosPorCategoria}
+              ativa={categoriaAtiva}
+              modo={aba}
+              filtro={search}
+              onFiltro={aoFiltrar}
+              onIr={irPara}
+              onBusca={() => setAba("busca")}
+            />
+          </div>
+          <div
+            inert={installing || undefined}
+            className={`flex min-h-0 flex-col bg-painel ${installing ? "opacity-60" : ""}`}
+          >
+            {/* Telas estreitas (< 900 px): a lateral some e filtro + categoria vêm para cá. */}
+            <div className="flex shrink-0 gap-2 border-b border-borda bg-canvas p-2 min-[900px]:hidden">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => aoFiltrar(e.target.value)}
+                placeholder="Filtrar o catálogo"
+                aria-label="Filtrar o catálogo por nome ou descrição"
+                className="min-w-0 flex-1 rounded-controle border border-borda-controle bg-painel px-2.5 py-1.5 text-[13px] text-texto outline-none focus:border-acento-borda"
               />
-            ) : (
-              <>
-                <div className="mb-4 flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filtrar por nome ou descrição..."
-                    className="w-64 max-w-full rounded-md border border-borda-controle bg-painel px-3 py-1.5 text-sm outline-none focus:border-acento-texto"
-                  />
-                  <button
-                    onClick={() => setAbertas(new Set(categorias.map((c) => c.nome)))}
-                    className={BOTAO_SECUNDARIO}
-                  >
-                    Expandir tudo
-                  </button>
-                  <button onClick={() => setAbertas(new Set())} className={BOTAO_SECUNDARIO}>
-                    Recolher tudo
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredCategorias.map((categoria) => (
-                    <CategorySection
-                      key={categoria.nome}
-                      categoria={categoria}
-                      selected={selected}
-                      // Com um filtro ativo, as categorias com resultados abrem sozinhas.
-                      aberta={termoBusca !== "" || abertas.has(categoria.nome)}
-                      onAlternar={alternarCategoria}
-                      onToggle={toggleApp}
-                      onMarcarTodos={marcarTodos}
-                      onRemove={categoria.nome === SECAO_BUSCA ? removerCustom : undefined}
-                    />
-                  ))}
-                  {filteredCategorias.length === 0 && (
-                    <p className="col-span-full text-center text-sm text-suave">
-                      Nenhum aplicativo encontrado para "{search}".
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </main>
-
-      {secao === "instalar" && (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-borda bg-painel/95 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-            <span className="text-sm font-medium text-texto">
-              {selected.size} app{selected.size === 1 ? "" : "s"} selecionado
-              {selected.size === 1 ? "" : "s"}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setSelected(new Set())}
-                disabled={selected.size === 0 || installing}
-                className={BOTAO_SECUNDARIO}
+              <select
+                value={aba === "busca" ? OPCAO_BUSCA : (categoriaAtiva ?? "")}
+                onChange={(e) => {
+                  if (e.target.value === OPCAO_BUSCA) setAba("busca");
+                  else irPara(e.target.value);
+                }}
+                aria-label="Ir para a categoria"
+                className="min-w-0 flex-1 rounded-controle border border-borda-controle bg-painel px-2 py-1.5 text-[13px] text-texto"
               >
-                Limpar seleção
-              </button>
-              <button
-                onClick={() => startInstall()}
-                disabled={!wingetReady || selected.size === 0 || installing}
-                className="whitespace-nowrap rounded-md bg-acento px-4 py-1.5 text-sm font-medium text-sobre-solido transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:bg-desabilitado disabled:text-texto-desabilitado"
-              >
-                {installing ? "Instalando..." : "Instalar agora"}
-              </button>
+                {categorias.map((c) => {
+                  const marcados = marcadosPorCategoria.get(c.nome) ?? 0;
+                  return (
+                    <option key={c.nome} value={c.nome}>
+                      {marcados > 0 ? `${c.nome} (${marcados})` : c.nome}
+                    </option>
+                  );
+                })}
+                <option value={OPCAO_BUSCA}>Buscar no winget</option>
+              </select>
             </div>
+            <main ref={listaRef} onScroll={aoRolar} className="relative min-h-0 flex-1 overflow-y-auto">
+              {aba === "busca" ? (
+                <BuscaWinget
+                  selected={selected}
+                  catalogoPorWinget={catalogoPorWinget}
+                  onAdicionar={adicionarDaBusca}
+                  onMarcarCatalogo={marcarDoCatalogo}
+                />
+              ) : filteredCategorias.length === 0 ? (
+                <p className="p-8 text-center text-[13px] text-suave">
+                  Nenhum app do catálogo corresponde a "{search.trim()}".
+                </p>
+              ) : (
+                <ListaCatalogo
+                  categorias={filteredCategorias}
+                  posicoes={posicoes}
+                  onToggle={toggleApp}
+                  onMarcarTodos={marcarTodos}
+                  removivel={(nome) => nome === SECAO_BUSCA}
+                  onRemove={removerCustom}
+                  registrar={(nome, el) => {
+                    if (el) secoes.current.set(nome, el);
+                    else secoes.current.delete(nome);
+                  }}
+                />
+              )}
+            </main>
+          </div>
+          <div className="min-h-0 border-l border-borda bg-canvas">
+            <Fila
+              escolhidos={escolhidos}
+              progresso={showPanel ? progressItems : null}
+              instalando={installing}
+              podeInstalar={wingetReady && !installing}
+              onRemover={toggleApp}
+              onLimpar={() => setSelected(new Set())}
+              onInstalar={() => startInstall()}
+              onFecharProgresso={() => setShowPanel(false)}
+              onSalvar={saveProfile}
+              onCarregar={loadProfile}
+              onExportar={exportWinget}
+            />
           </div>
         </div>
-      )}
-
-      {showPanel && (
-        <InstallProgressPanel
-          items={progressItems}
-          total={progressItems.length}
-          finished={!installing}
-          onClose={() => setShowPanel(false)}
-        />
       )}
     </div>
   );

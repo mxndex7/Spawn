@@ -30,7 +30,7 @@ export function SeletorTema() {
       role="radiogroup"
       aria-label="Tema da interface"
       onKeyDown={aoTeclar}
-      className="flex gap-1 rounded-lg bg-sutil p-1"
+      className="flex items-center gap-3"
     >
       {OPCOES.map(([id, rotulo, dica], i) => {
         const ativo = preferencia === id;
@@ -47,9 +47,7 @@ export function SeletorTema() {
             tabIndex={ativo ? 0 : -1}
             title={dica}
             onClick={() => escolher(id)}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-              ativo ? "bg-painel text-texto shadow-sm" : "text-suave hover:text-texto"
-            }`}
+            className={`text-xs ${ativo ? "font-medium text-texto" : "text-suave hover:text-texto"}`}
           >
             {rotulo}
           </button>

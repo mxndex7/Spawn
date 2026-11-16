@@ -43,8 +43,10 @@ const TITULO: Record<FaseDesinstalacao["fase"], string> = {
   erro: "A desinstalação foi interrompida",
 };
 
-const BOTAO = "rounded-md border border-borda-controle bg-painel px-3 py-1.5 text-sm text-texto hover:bg-elevado";
-const BOTAO_PRIMARIO = "rounded-md bg-acento px-3 py-1.5 text-sm font-medium text-sobre-solido hover:bg-acento-hover";
+const BOTAO = "rounded-controle border border-borda-controle bg-painel px-3 py-1.5 text-[13px] font-medium text-texto hover:bg-elevado";
+// Texto sobre o âmbar é sempre `sobre-acento` (tinta), nunca branco.
+const BOTAO_PRIMARIO =
+  "rounded-controle bg-acento px-3 py-1.5 text-[13px] font-semibold text-sobre-acento hover:bg-acento-hover";
 
 interface Props {
   estado: FaseDesinstalacao;
@@ -73,12 +75,14 @@ export function PainelDesinstalacao({
   const pontoCriado = etapas.some((e) => e.etapa === "ponto" && e.estado === "ok");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-sobreposicao px-4">
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-painel p-5 shadow-xl">
-        <h2 className="text-base font-semibold text-texto">{TITULO[estado.fase]}</h2>
+      <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-painel border border-borda bg-painel p-5 shadow-md">
+        <h2 className="text-base font-semibold text-texto" aria-live="polite">
+          {TITULO[estado.fase]}
+        </h2>
 
         <ul className="mt-3 space-y-1">
           {etapas.map((e) => (
-            <li key={e.etapa} className="flex items-start gap-2 text-sm">
+            <li key={e.etapa} className="flex items-start gap-2 text-[13px]">
               <span className={`w-4 shrink-0 text-center ${ICONE[e.estado][1]}`}>{ICONE[e.estado][0]}</span>
               <span className="min-w-0">
                 <span className="font-medium text-texto">{ROTULO_ETAPA[e.etapa]}</span>
@@ -89,7 +93,7 @@ export function PainelDesinstalacao({
         </ul>
 
         {estado.fase === "executando" && estado.modo === "direto" && (
-          <div className="mt-3 rounded-md bg-info-fundo px-3 py-2 text-xs text-info-texto">
+          <div className="mt-3 rounded-controle bg-info-fundo px-3 py-2 text-xs text-info-texto">
             <p>
               O BCU está desinstalando sem janela. Se aparecer a janela de algum desinstalador, deixe o
               BCU conduzi-la. Ao terminar, o Spawn relê o registro para conferir o que saiu.
@@ -98,7 +102,7 @@ export function PainelDesinstalacao({
           </div>
         )}
         {estado.fase === "executando" && estado.modo === "janela" && (
-          <div className="mt-3 rounded-md bg-info-fundo px-3 py-2 text-xs text-info-texto">
+          <div className="mt-3 rounded-controle bg-info-fundo px-3 py-2 text-xs text-info-texto">
             <p className="font-medium">Na janela do BCU:</p>
             <ol className="mt-1 list-decimal space-y-0.5 pl-4">
               <li>Marque os apps da lista (o BCU só filtra, não marca).</li>
@@ -121,14 +125,14 @@ export function PainelDesinstalacao({
         {estado.fase === "simulado" && <DetalhesDaSimulacao preparo={estado.preparo} />}
 
         {estado.fase === "runtime_ausente" && (
-          <p className="mt-3 text-sm text-texto">
+          <p className="mt-3 text-[13px] text-texto">
             {estado.mensagem} Ele pode ser instalado pelo winget na aba Instalar (o item já vem
             marcado). Depois, volte aqui e tente de novo.
           </p>
         )}
 
         {estado.fase === "ponto_nao_criado" && (
-          <div className="mt-3 rounded-md border border-aviso-borda bg-aviso-fundo px-3 py-2 text-sm text-aviso-texto">
+          <div className="mt-3 rounded-controle border border-aviso-borda bg-aviso-fundo px-3 py-2 text-[13px] text-aviso-texto">
             <p>{estado.motivo}</p>
             <p className="mt-1">
               Sem ponto de restauração, não haverá como desfazer pelo Windows. Continuar mesmo assim?
@@ -139,12 +143,14 @@ export function PainelDesinstalacao({
         {estado.fase === "concluido" && (
           <>
             <ListaDeResultados resultados={estado.resultados} />
-            <p className="mt-2 break-all text-xs text-suave">Log: {estado.log}</p>
+            <p className="mt-2 break-all text-xs text-suave">
+              Log: <span className="font-mono">{estado.log}</span>
+            </p>
           </>
         )}
 
         {estado.fase === "erro" && (
-          <p className="mt-3 whitespace-pre-line break-words rounded-md border border-erro-borda bg-erro-fundo px-3 py-2 text-sm text-erro-texto">
+          <p className="mt-3 whitespace-pre-line break-words rounded-controle border border-erro-borda bg-erro-fundo px-3 py-2 text-[13px] text-erro-texto">
             {estado.erro}
           </p>
         )}
@@ -178,9 +184,9 @@ export function PainelDesinstalacao({
 
 function ListaDeResultados({ resultados }: { resultados: ResultadoDesinstalacao[] }) {
   return (
-    <ul className="mt-3 space-y-1 rounded-md border border-borda p-2 text-sm">
+    <ul className="mt-3 divide-y divide-divisor rounded-controle border border-borda text-[13px]">
       {resultados.map((r) => (
-        <li key={r.id} className="flex justify-between gap-2">
+        <li key={r.id} className="flex justify-between gap-2 px-2.5 py-1.5">
           <span className="min-w-0 truncate text-texto">{r.nome}</span>
           <span className={`shrink-0 text-xs font-medium ${r.removido ? "text-sucesso-texto" : "text-erro-texto"}`}>
             {r.removido ? "✓ Removido" : "✕ Ainda instalado"}
@@ -193,7 +199,7 @@ function ListaDeResultados({ resultados }: { resultados: ResultadoDesinstalacao[
 
 function DetalhesDaSimulacao({ preparo }: { preparo: PreparoDesinstalacao }) {
   return (
-    <div className="mt-3 space-y-2 text-sm text-texto">
+    <div className="mt-3 space-y-2 text-[13px] text-texto">
       <p className="font-medium">
         {preparo.modo === "direto"
           ? "Modo direto: o BCU desinstala sem janela e sem limpar restos."
@@ -206,7 +212,7 @@ function DetalhesDaSimulacao({ preparo }: { preparo: PreparoDesinstalacao }) {
       {preparo.download_pendente && (
         <p className="break-words text-xs text-suave">Na desinstalação real: {preparo.download_pendente}</p>
       )}
-      <ul className="rounded-md border border-borda p-2 text-xs">
+      <ul className="rounded-controle border border-borda p-2 text-xs">
         {preparo.apps.map((a) => (
           <li key={a.id} className="truncate">
             {a.nome}
@@ -225,8 +231,12 @@ function DetalhesDaSimulacao({ preparo }: { preparo: PreparoDesinstalacao }) {
           </li>
         ))}
       </ol>
-      <p className="break-all text-xs text-suave">Lista do BCU: {preparo.bcul}</p>
-      <p className="break-all text-xs text-suave">Log: {preparo.log}</p>
+      <p className="break-all text-xs text-suave">
+        Lista do BCU: <span className="font-mono">{preparo.bcul}</span>
+      </p>
+      <p className="break-all text-xs text-suave">
+        Log: <span className="font-mono">{preparo.log}</span>
+      </p>
     </div>
   );
 }
