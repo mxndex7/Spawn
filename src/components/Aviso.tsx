@@ -16,7 +16,7 @@ export function Aviso({ aviso, onClose }: Props) {
   return (
     <div
       role={aviso.tipo === "erro" ? "alert" : "status"}
-      className={`mx-auto mt-4 flex max-w-3xl items-start justify-between gap-3 rounded-lg border px-4 py-2 text-sm ${cores}`}
+      className={`flex shrink-0 items-start justify-between gap-3 border-b px-4 py-2 text-[13px] ${cores}`}
     >
       <span className="min-w-0 whitespace-pre-line break-words">{aviso.texto}</span>
       <button onClick={onClose} className="shrink-0 text-xs font-medium underline">

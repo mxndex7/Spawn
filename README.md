@@ -1,8 +1,8 @@
 # Spawn
 
 Para usar logo após formatar o Windows. Hoje é um instalador em massa estilo Ninite (com um desinstalador pelo Bulk Crap
-Uninstaller, veja "Desinstalador"): selecione os apps desejados numa grid por categorias
-e instale tudo de uma vez, sempre na versão mais recente, via `winget` (com fallback para
+Uninstaller, veja "Desinstalador"): marque os apps numa lista por categorias (eles entram
+numa fila, na ordem em que você marca) e instale tudo de uma vez, sempre na versão mais recente, via `winget` (com fallback para
 Chocolatey). Nenhum instalador de terceiros é hospedado ou redistribuído — tudo é buscado
 diretamente da fonte oficial no momento da instalação.
 
@@ -30,9 +30,9 @@ npm run tauri dev
 ```
 
 Isso abre a janela do app com hot-reload do frontend. Ao marcar apps e clicar em
-"Instalar agora", o backend Rust roda `winget install --id <ID> --silent
+"Instalar N apps" na fila, o backend Rust roda `winget install --id <ID> --silent
 --accept-package-agreements --accept-source-agreements` para cada app selecionado,
-em sequência, emitindo eventos `install-progress` consumidos pelo painel de progresso.
+em sequência, emitindo eventos `install-progress` que a própria fila mostra (não há modal).
 
 Se `winget` não for encontrado, um banner é exibido com um atalho para instalar o
 App Installer pela Microsoft Store.
@@ -53,7 +53,7 @@ App Installer pela Microsoft Store.
 ### Progresso e timeout
 
 A saída do `winget`/`choco` é lida em streaming (dividida por `\r` e `\n`, sem spinners e
-barras) e a última linha útil aparece no painel (evento `install-log`, ~4/s por app). Se um
+barras) e a última linha útil aparece na fila, ao lado do app em instalação (evento `install-log`, ~4/s por app). Se um
 instalador passa de 30 minutos, o processo **e todos os filhos** são encerrados
 (`taskkill /T /F`) e a fila segue. Códigos de retorno do winget que significam "nada a fazer"
 viram "já instalado"; "reinicialização necessária" vira sucesso com aviso.
@@ -110,10 +110,10 @@ acrescentado), porque nesta máquina o winget responde em inglês e, por pipe, n
 
 ### Ícones
 
-Cada card mostra o ícone do app. 189 dos 378 apps têm ícone de marca (campo opcional `icone` do
+Cada linha da lista mostra o ícone do app. 189 dos 378 apps têm ícone de marca (campo opcional `icone` do
 catálogo: `si:<slug>` do [Simple Icons](https://simpleicons.org) ou `logos:<nome>` do
 [SVG Logos](https://github.com/gilbarbara/logos)); os demais mostram o glifo da categoria
-([Lucide](https://lucide.dev)) sobre a cor dela, e os apps adicionados pela busca mostram um
+([Lucide](https://lucide.dev)) num quadrado neutro, e os apps adicionados pela busca mostram um
 glifo de pacote. **Sem ícone é melhor que ícone errado:** o casamento automático por nome erra
 (o terminal "Warp" não é o Cloudflare WARP, "Files" é o Files do Google), então todo `icone` é
 conferido à mão e, na dúvida, fica de fora.
@@ -149,12 +149,12 @@ inclusive a lista de ícones com licença própria que o script imprime.
   ```
 
   Ids que existem no catálogo usam os dados do catálogo; os demais aparecem na seção
-  "Personalizados" com o `winget_id` gravado no perfil. Como o arquivo é externo, ele é
+  "Adicionados da busca" com o `winget_id` gravado no perfil. Como o arquivo é externo, ele é
   validado: versão suportada, `winget_id`/`choco_id` com `^[A-Za-z0-9][A-Za-z0-9._+-]*$` (não
   pode começar com `-`) e no máximo 500 apps.
 - Perfis antigos `.dexkit.json` (de quando o app se chamava Dex WinKit) continuam abrindo: o
   formato é o mesmo e "Carregar perfil" aceita qualquer `.json`.
-- **Exportar para winget (.json)**: gera um arquivo no mesmo formato do `winget export`,
+- **Exportar para winget import** (na fila): gera um arquivo no mesmo formato do `winget export`,
   só com os apps marcados, para usar em outra máquina com `winget import -i arquivo.json`.
 
 ## Desinstalador
@@ -261,11 +261,12 @@ npm run tauri build
 src/                     frontend React + TS
   data/catalogo.json     catálogo de apps (categorias, winget_id, choco_id, icone)
   assets/icones/         SVGs dos ícones (si/, logos/, lucide/) e glifos.json; gerados pelo script
-  components/            categorias recolhíveis, cards, busca no winget, painel de progresso, banners,
+  components/            lateral de categorias, lista do catálogo, fila (e progresso), busca no winget, banners,
                          aba Desinstalar (Desinstalador, ConfirmarDesinstalacao, ConfirmarForcar,
                          PainelDesinstalacao)
   App.tsx                seções Instalar | Desinstalar, abas, seleção, filtro, perfis e instalação
-  index.css              tokens de cor do tema (claro/escuro) e variante `dark` por classe
+  index.css              fontes, tokens de cor do tema (claro/escuro), variante `dark` e classes .caixa/.glifo
+  assets/fontes/         IBM Plex Sans/Mono (woff2, SIL OFL 1.1)
   tema.ts                preferência de tema (useTema): localStorage + prefers-color-scheme
 public/tema.js           aplica o tema antes do bundle (sem flash; CSP sem inline)
 scripts/

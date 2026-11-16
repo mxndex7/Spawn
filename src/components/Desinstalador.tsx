@@ -18,7 +18,11 @@ import { PainelDesinstalacao, type FaseDesinstalacao } from "./PainelDesinstalac
 type Ordem = "nome" | "tamanho" | "publisher";
 
 const BOTAO_SECUNDARIO =
-  "whitespace-nowrap rounded-md border border-borda-controle bg-painel px-3 py-1 text-xs font-medium text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:text-texto-desabilitado";
+  "whitespace-nowrap rounded-controle border border-borda-controle bg-painel px-3 py-1 text-xs font-medium text-texto transition-colors hover:bg-elevado disabled:cursor-not-allowed disabled:text-texto-desabilitado";
+
+/** Grade comum ao cabeçalho e às linhas: caixa, nome, versão, publisher, escopo, tamanho, ação. */
+const COLUNAS =
+  "grid grid-cols-[16px_minmax(0,2fr)_minmax(0,7rem)_minmax(0,1.2fr)_5rem_4.5rem_5rem] items-center gap-3";
 
 function normalizar(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -203,20 +207,21 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-borda bg-canvas px-4 py-2">
         <input
-          type="text"
+          type="search"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Filtrar por nome ou publisher..."
-          className="w-64 max-w-full rounded-md border border-borda-controle bg-painel px-3 py-1.5 text-sm outline-none focus:border-acento-texto"
+          placeholder="Filtrar por nome ou publisher"
+          aria-label="Filtrar apps instalados por nome ou publisher"
+          className="w-64 max-w-full rounded-controle border border-borda-controle bg-painel px-2.5 py-1.5 text-[13px] text-texto outline-none focus:border-acento-borda"
         />
-        <label className="flex items-center gap-1 text-xs text-suave">
+        <label className="flex items-center gap-1.5 text-xs text-suave">
           Ordenar por
           <select
             value={ordem}
             onChange={(e) => setOrdem(e.target.value as Ordem)}
-            className="rounded-md border border-borda-controle bg-painel px-2 py-1 text-xs"
+            className="rounded-controle border border-borda-controle bg-painel px-2 py-1 text-xs text-texto"
           >
             <option value="nome">nome</option>
             <option value="tamanho">tamanho</option>
@@ -227,97 +232,128 @@ export function Desinstalador({ onInstalarRuntime, onOcupadoChange }: Props) {
           Atualizar lista
         </button>
         {apps && (
-          <span className="text-xs text-suave">
-            {visiveis.length} de {apps.length} app(s)
+          <span className="ml-auto text-xs text-suave">
+            <span className="font-mono tabular-nums">{visiveis.length}</span> de{" "}
+            <span className="font-mono tabular-nums">{apps.length}</span> apps
           </span>
         )}
       </div>
 
       {erroLista && (
-        <p className="mb-3 rounded-md border border-erro-borda bg-erro-fundo px-3 py-2 text-sm text-erro-texto">
+        <p role="alert" className="shrink-0 border-b border-erro-borda bg-erro-fundo px-4 py-2 text-[13px] text-erro-texto">
           Não foi possível ler os apps instalados: {erroLista}
         </p>
       )}
-      {!apps && !erroLista && <p className="text-sm text-suave">Lendo o registro...</p>}
 
-      <ul className="divide-y divide-divisor rounded-lg border border-borda bg-painel">
-        {visiveis.map((app) => {
-          const travado = Boolean(app.protegido) && !forcados.has(app.id);
-          return (
-            <li key={app.id} className="flex items-center gap-3 px-3 py-2">
-              <input
-                type="checkbox"
-                checked={selecionados.has(app.id)}
-                disabled={travado || ocupado}
-                onChange={() => alternar(app)}
-                aria-label={`Selecionar ${app.nome}`}
-                className="h-4 w-4 shrink-0 accent-acento disabled:opacity-40"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-texto" title={app.caminho_registro}>
-                  {app.nome}
-                  {app.versao && <span className="font-normal text-suave"> {app.versao}</span>}
-                </span>
-                <span className="block truncate text-xs text-suave">
-                  {app.publisher ?? "publisher desconhecido"}
-                  {" · "}
-                  {app.escopo === "usuario" ? "só este usuário" : "todos os usuários"}
-                  {app.arquitetura && ` · ${app.arquitetura}`}
-                  {app.duplicatas.length > 0 && ` · também em ${app.duplicatas.join(", ")}`}
-                </span>
-              </span>
-              <span className="w-16 shrink-0 text-right text-xs text-suave">
-                {formatarTamanho(app.tamanho_kb)}
-              </span>
-              {app.protegido && (
-                <span className="flex shrink-0 items-center gap-1">
-                  <span
-                    title={app.protegido}
-                    className="rounded bg-aviso-fundo-forte px-1.5 py-0.5 text-xs font-medium text-aviso-texto"
-                  >
-                    {forcados.has(app.id) ? "protegido (forçado)" : "protegido"}
+      <div aria-hidden className={`${COLUNAS} shrink-0 border-b border-borda py-1.5 pl-4 pr-4 text-xs text-suave`}>
+        <span />
+        <span>Nome</span>
+        <span>Versão</span>
+        <span>Publisher</span>
+        <span>Escopo</span>
+        <span className="text-right">Tamanho</span>
+        <span />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {!apps && !erroLista && <p className="p-8 text-center text-[13px] text-suave">Lendo o registro...</p>}
+        <ul className="divide-y divide-divisor">
+          {visiveis.map((app) => {
+            const travado = Boolean(app.protegido) && !forcados.has(app.id);
+            const marcado = selecionados.has(app.id);
+            const detalhes = [
+              app.arquitetura,
+              app.duplicatas.length > 0 ? `também em ${app.duplicatas.join(", ")}` : null,
+            ].filter(Boolean);
+            return (
+              <li
+                key={app.id}
+                className={`${COLUNAS} border-l-2 py-2 pl-3.5 pr-4 ${
+                  marcado ? "border-l-acento-borda bg-acento-fundo" : "border-l-transparent hover:bg-elevado"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="caixa"
+                  checked={marcado}
+                  disabled={travado || ocupado}
+                  onChange={() => alternar(app)}
+                  aria-label={`Selecionar ${app.nome}`}
+                />
+                <span className="min-w-0">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium text-texto" title={app.caminho_registro}>
+                      {app.nome}
+                    </span>
+                    {app.protegido && (
+                      <span
+                        title={app.protegido}
+                        className="shrink-0 rounded-controle bg-aviso-fundo px-1.5 py-px text-xs font-medium text-aviso-texto"
+                      >
+                        {forcados.has(app.id) ? "protegido (forçado)" : "protegido"}
+                      </span>
+                    )}
                   </span>
-                  {forcados.has(app.id) ? (
-                    <button onClick={() => desfazerForcar(app.id)} disabled={ocupado} className={BOTAO_SECUNDARIO}>
-                      Travar
-                    </button>
-                  ) : (
-                    <button onClick={() => setParaForcar(app)} disabled={ocupado} className={BOTAO_SECUNDARIO}>
-                      Forçar
-                    </button>
+                  {detalhes.length > 0 && (
+                    <span className="block truncate text-xs text-suave">{detalhes.join(" · ")}</span>
                   )}
                 </span>
-              )}
-            </li>
-          );
-        })}
+                <span className="truncate font-mono text-xs tabular-nums text-suave" title={app.versao ?? undefined}>
+                  {app.versao}
+                </span>
+                <span className="truncate text-[13px] text-suave" title={app.publisher ?? undefined}>
+                  {app.publisher ?? "desconhecido"}
+                </span>
+                <span
+                  className="truncate text-[13px] text-suave"
+                  title={app.escopo === "usuario" ? "Só este usuário" : "Todos os usuários"}
+                >
+                  {app.escopo === "usuario" ? "Usuário" : "Máquina"}
+                </span>
+                <span className="text-right font-mono text-xs tabular-nums text-suave">
+                  {formatarTamanho(app.tamanho_kb)}
+                </span>
+                <span className="text-right">
+                  {app.protegido &&
+                    (forcados.has(app.id) ? (
+                      <button onClick={() => desfazerForcar(app.id)} disabled={ocupado} className={BOTAO_SECUNDARIO}>
+                        Travar
+                      </button>
+                    ) : (
+                      <button onClick={() => setParaForcar(app)} disabled={ocupado} className={BOTAO_SECUNDARIO}>
+                        Forçar
+                      </button>
+                    ))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
         {apps && visiveis.length === 0 && (
-          <li className="px-3 py-4 text-center text-sm text-suave">Nenhum app encontrado.</li>
+          <p className="p-8 text-center text-[13px] text-suave">Nenhum app encontrado.</p>
         )}
-      </ul>
+      </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-borda bg-painel/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <span className="text-sm font-medium text-texto">
-            {escolhidos.length} app{escolhidos.length === 1 ? "" : "s"} selecionado
-            {escolhidos.length === 1 ? "" : "s"}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setSelecionados(new Set())}
-              disabled={escolhidos.length === 0 || ocupado}
-              className={BOTAO_SECUNDARIO}
-            >
-              Limpar seleção
-            </button>
-            <button
-              onClick={() => setConfirmando(true)}
-              disabled={escolhidos.length === 0 || ocupado}
-              className="whitespace-nowrap rounded-md bg-perigo px-4 py-1.5 text-sm font-medium text-sobre-solido transition-colors hover:bg-perigo-hover disabled:cursor-not-allowed disabled:bg-desabilitado disabled:text-texto-desabilitado"
-            >
-              Desinstalar selecionados
-            </button>
-          </div>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-borda bg-canvas px-4 py-3">
+        <span className="text-[13px] text-texto">
+          <span className="font-mono font-medium tabular-nums text-acento-texto">{escolhidos.length}</span>{" "}
+          app{escolhidos.length === 1 ? "" : "s"} selecionado{escolhidos.length === 1 ? "" : "s"}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setSelecionados(new Set())}
+            disabled={escolhidos.length === 0 || ocupado}
+            className={BOTAO_SECUNDARIO}
+          >
+            Limpar seleção
+          </button>
+          <button
+            onClick={() => setConfirmando(true)}
+            disabled={escolhidos.length === 0 || ocupado}
+            className="whitespace-nowrap rounded-controle bg-perigo px-4 py-1.5 text-[13px] font-semibold text-sobre-solido transition-colors hover:bg-perigo-hover disabled:cursor-not-allowed disabled:bg-desabilitado disabled:text-texto-desabilitado"
+          >
+            Desinstalar selecionados
+          </button>
         </div>
       </div>
 

@@ -13,9 +13,9 @@
     "windows": [
       {
         "title": "Spawn",
-        "width": 1000,
-        "height": 720,
-        "minWidth": 720,
+        "width": 1180,
+        "height": 760,
+        "minWidth": 760,
         "minHeight": 480
       }
     ],
