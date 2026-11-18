@@ -11,8 +11,8 @@ import sys
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
-VIOLETA = "#6C5CE7"
-TINTA = "#0E1014"     # wordmark no tema claro
+AMBAR = "#F2B705"     # símbolo (quadrado nos dois temas; anel no escuro, no ícone e no favicon)
+TINTA = "#0E1014"     # wordmark e anel no tema claro
 OFFWHITE = "#F2F3F5"  # wordmark no tema escuro
 
 
@@ -84,10 +84,11 @@ class Pen:
 RING_R, RING_T, GAP, SQ = 112, 32, 32, 64
 
 
-def symbol(pen):
-    """Anel aberto em dois parênteses + quadrado sólido central. Bordas na grade de 16."""
-    pen.split_ring(128, 128, RING_R, RING_T, GAP)
-    pen.rect(128 - SQ / 2, 128 - SQ / 2, SQ, SQ)
+def symbol(ring, square):
+    """Anel aberto em dois parênteses + quadrado sólido central. Bordas na grade de 16.
+    Anel e quadrado em canetas separadas: no tema claro o anel é tinta e o quadrado âmbar."""
+    ring.split_ring(128, 128, RING_R, RING_T, GAP)
+    square.rect(128 - SQ / 2, 128 - SQ / 2, SQ, SQ)
 
 
 # ---------- wordmark "spawn" (unidades próprias) ----------
@@ -137,14 +138,15 @@ LOCK_GAP = 28                # da borda do canvas do símbolo ao s
 
 def lockup_paths():
     pad = (128 - RING_R) * SYM_SCALE  # respiro lateral igual ao do símbolo
-    sym = Pen(SYM_SCALE, 0, 128 - 128 * SYM_SCALE)
-    symbol(sym)
+    ring = Pen(SYM_SCALE, 0, 128 - 128 * SYM_SCALE)
+    square = Pen(SYM_SCALE, 0, 128 - 128 * SYM_SCALE)
+    symbol(ring, square)
     wx = 256 * SYM_SCALE + LOCK_GAP
     base = 128 + 84 / 2  # altura-x centrada no centro do símbolo
     wm = Pen(WM_SCALE, wx, base - XH * WM_SCALE)
     end = wordmark(wm, 0, XH)
     width = math.ceil(wx + end * WM_SCALE + pad)
-    return sym.data(), wm.data(), width
+    return ring.data(), square.data(), wm.data(), width
 
 
 def svg(w, h, title, body):
@@ -160,13 +162,19 @@ def write(name, content):
         fh.write(content)
 
 
+def symbol_paths(ring_d, ring_cor, square_d, square_cor):
+    return (f'<g id="symbol"><path id="ring" fill="{ring_cor}" d="{ring_d}"/>'
+            f'<path id="square" fill="{square_cor}" d="{square_d}"/></g>')
+
+
 def build():
-    sym = Pen()
-    symbol(sym)
-    write("spawn-symbol.svg", svg(256, 256, "Spawn", f'<path id="symbol" fill="{VIOLETA}" d="{sym.data()}"/>'))
-    s_d, w_d, width = lockup_paths()
-    for nome, cor in (("light", TINTA), ("dark", OFFWHITE)):
-        body = f'<path id="symbol" fill="{VIOLETA}" d="{s_d}"/><path id="wordmark" fill="{cor}" d="{w_d}"/>'
+    ring, square = Pen(), Pen()
+    symbol(ring, square)
+    write("spawn-symbol.svg", svg(256, 256, "Spawn", symbol_paths(ring.data(), AMBAR, square.data(), AMBAR)))
+    r_d, q_d, w_d, width = lockup_paths()
+    # (tema, cor do anel, cor do wordmark); o quadrado é âmbar nos dois temas
+    for nome, anel, cor in (("light", TINTA, TINTA), ("dark", AMBAR, OFFWHITE)):
+        body = symbol_paths(r_d, anel, q_d, AMBAR) + f'<path id="wordmark" fill="{cor}" d="{w_d}"/>'
         write(f"spawn-logo-{nome}.svg", svg(width, 256, "Spawn", body))
     return width
 
