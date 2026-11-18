@@ -6,7 +6,7 @@
 <title>Spawn · folha de teste</title>
 <style>
   :root {
-    --violeta: #6C5CE7;
+    --ambar: #F2B705;
     --tinta: #0E1014;
     --offwhite: #F2F3F5;
     --claro: #FFFFFF;
@@ -29,7 +29,7 @@
   .branco { background: var(--claro); color: var(--tinta); }
   .cinza { background: var(--claro-2); color: var(--tinta); }
   .escuro { background: var(--tinta); color: var(--offwhite); }
-  .roxo { background: var(--violeta); color: #fff; }
+  .ambar { background: var(--ambar); color: var(--tinta); }
   .logo { width: 100%; max-width: 340px; height: auto; }
   .escada { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; justify-content: center; }
   .escada figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -76,11 +76,11 @@
   </div>
 
   <h2>Uma cor só</h2>
-  <p class="nota">Preto puro e branco puro (filtro aplicado sobre o mesmo SVG). Sobre fundo violeta use sempre a versão branca.</p>
+  <p class="nota">Preto puro e branco puro (filtro aplicado sobre o mesmo SVG). Sobre fundo âmbar use sempre a versão escura, nunca a branca.</p>
   <div class="grade">
     <div class="tile branco"><img class="uma-cor-preto" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-preto" src="spawn-logo-light.svg" alt=""><small>preto sobre branco</small></div>
     <div class="tile escuro"><img class="uma-cor-branco" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-branco" src="spawn-logo-dark.svg" alt=""><small>branco sobre #0E1014</small></div>
-    <div class="tile roxo"><img class="uma-cor-branco" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-branco" src="spawn-logo-dark.svg" alt=""><small>branco sobre violeta #6C5CE7</small></div>
+    <div class="tile ambar"><img class="uma-cor-preto" src="spawn-symbol.svg" width="96" height="96" alt=""><img class="logo uma-cor-preto" src="spawn-logo-light.svg" alt=""><small>preto sobre âmbar #F2B705</small></div>
   </div>
 
   <h2>Contextos</h2>
@@ -94,13 +94,17 @@
   <table>
     <thead><tr><th>Elemento</th><th>Fundo</th><th>Contraste</th><th>Mínimo exigido</th></tr></thead>
     <tbody>
-      <tr><td><span class="amostra" style="background:#6C5CE7"></span>Símbolo #6C5CE7</td><td>#FFFFFF</td><td>4,86:1</td><td>3:1 ✔</td></tr>
-      <tr><td><span class="amostra" style="background:#6C5CE7"></span>Símbolo #6C5CE7</td><td>#F6F7F9</td><td>4,53:1</td><td>3:1 ✔</td></tr>
-      <tr><td><span class="amostra" style="background:#6C5CE7"></span>Símbolo #6C5CE7</td><td>#0E1014</td><td>3,92:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#F2B705"></span>Símbolo #F2B705</td><td>#0E1014</td><td>10,47:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#0E1014"></span>Anel #0E1014 (versão clara)</td><td>#FFFFFF</td><td>19,04:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#0E1014"></span>Anel #0E1014 (versão clara)</td><td>#F6F7F9</td><td>17,76:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#F2B705"></span>Âmbar #F2B705</td><td>#FFFFFF</td><td>1,82:1</td><td>3:1 ✘</td></tr>
+      <tr><td><span class="amostra" style="background:#F2B705"></span>Âmbar #F2B705</td><td>#F6F7F9</td><td>1,70:1</td><td>3:1 ✘</td></tr>
       <tr><td><span class="amostra" style="background:#0E1014"></span>Wordmark #0E1014</td><td>#FFFFFF</td><td>19,04:1</td><td>3:1 ✔</td></tr>
       <tr><td><span class="amostra" style="background:#0E1014"></span>Wordmark #0E1014</td><td>#F6F7F9</td><td>17,76:1</td><td>3:1 ✔</td></tr>
       <tr><td><span class="amostra" style="background:#F2F3F5"></span>Wordmark #F2F3F5</td><td>#0E1014</td><td>17,15:1</td><td>3:1 ✔</td></tr>
-      <tr><td><span class="amostra" style="background:#FFFFFF"></span>Uma cor branca</td><td>#6C5CE7</td><td>4,86:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#0E1014"></span>Uma cor tinta</td><td>#F2B705</td><td>10,47:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#FFFFFF"></span>Uma cor branca</td><td>#0E1014</td><td>19,04:1</td><td>3:1 ✔</td></tr>
+      <tr><td><span class="amostra" style="background:#FFFFFF"></span>Branco sobre âmbar (proibido)</td><td>#F2B705</td><td>1,82:1</td><td>3:1 ✘</td></tr>
     </tbody>
   </table>
 </main>

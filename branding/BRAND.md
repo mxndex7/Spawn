@@ -11,9 +11,9 @@ de nascer: o PC recém-formatado que já sai pronto. O wordmark `spawn` é desen
 
 | Arquivo | Uso |
 |---|---|
-| `spawn-symbol.svg` | Símbolo sozinho, violeta, fundo transparente (ícone, favicon, avatar) |
-| `spawn-logo-light.svg` | Símbolo + wordmark para fundo claro (wordmark `#0E1014`) |
-| `spawn-logo-dark.svg` | Símbolo + wordmark para fundo escuro (wordmark `#F2F3F5`) |
+| `spawn-symbol.svg` | Símbolo sozinho, todo âmbar, fundo transparente (ícone, favicon, avatar) |
+| `spawn-logo-light.svg` | Símbolo + wordmark para fundo claro (anel e wordmark `#0E1014`, quadrado âmbar) |
+| `spawn-logo-dark.svg` | Símbolo + wordmark para fundo escuro (símbolo âmbar, wordmark `#F2F3F5`) |
 | `png/spawn-symbol-<N>.png` | Símbolo em N × N px (1024 a 16), transparente |
 | `png/spawn-logo-<light\|dark>-<N>.png` | Logo com **N px de altura** (a largura acompanha a proporção 698 : 256) |
 | `spawn.ico` | Ícone Windows com 16, 24, 32, 48, 64, 128 e 256 px |
@@ -27,28 +27,34 @@ Para regenerar: `python build_brand.py` e depois os comandos de render da seçã
 
 | Papel | HEX | RGB | Onde |
 |---|---|---|---|
-| Violeta (acento, símbolo) | `#6C5CE7` | 108, 92, 231 | Símbolo nos dois temas. **Nunca muda de cor entre temas** |
-| Tinta | `#0E1014` | 14, 16, 20 | Wordmark no tema claro; superfície escura |
+| Âmbar (acento, símbolo) | `#F2B705` | 242, 183, 5 | Quadrado nos dois temas (**nunca muda**); anel no tema escuro; símbolo inteiro no ícone do app e no favicon |
+| Tinta | `#0E1014` | 14, 16, 20 | Anel e wordmark no tema claro; superfície escura |
 | Off-white | `#F2F3F5` | 242, 243, 245 | Wordmark no tema escuro |
 | Superfície clara | `#FFFFFF` / `#F6F7F9` | 255, 255, 255 / 246, 247, 249 | Fundos aprovados da versão clara |
 | Superfície escura | `#0E1014` | 14, 16, 20 | Fundo aprovado da versão escura |
 
-Não há equivalente Pantone/CMYK definido: violetas saturados como este ficam fora do gamut CMYK e mudam bastante
-na impressão. Se houver material impresso, defina a cor com prova física.
+Não há equivalente Pantone/CMYK definido. Se houver material impresso, defina a cor com prova física.
 
 ### Contraste medido (WCAG 2.x, luminância relativa)
 
 | Elemento | Fundo | Contraste |
 |---|---|---|
-| Símbolo `#6C5CE7` | `#FFFFFF` | 4,86 : 1 |
-| Símbolo `#6C5CE7` | `#F6F7F9` | 4,53 : 1 |
-| Símbolo `#6C5CE7` | `#0E1014` | 3,92 : 1 |
+| Símbolo âmbar `#F2B705` | `#0E1014` | 10,47 : 1 |
+| Anel `#0E1014` (versão clara) | `#FFFFFF` | 19,04 : 1 |
+| Anel `#0E1014` (versão clara) | `#F6F7F9` | 17,76 : 1 |
+| Âmbar `#F2B705` | `#FFFFFF` | 1,82 : 1 ✗ |
+| Âmbar `#F2B705` | `#F6F7F9` | 1,70 : 1 ✗ |
 | Wordmark `#0E1014` | `#FFFFFF` | 19,04 : 1 |
 | Wordmark `#0E1014` | `#F6F7F9` | 17,76 : 1 |
 | Wordmark `#F2F3F5` | `#0E1014` | 17,15 : 1 |
-| Branco (uma cor) | `#6C5CE7` | 4,86 : 1 |
+| Tinta (uma cor) `#0E1014` | `#F2B705` | 10,47 : 1 |
+| Branco (uma cor) `#FFFFFF` | `#0E1014` | 19,04 : 1 |
+| Branco `#FFFFFF` (proibido) | `#F2B705` | 1,82 : 1 ✗ |
 
-Todos acima do mínimo de 3 : 1 para elementos gráficos.
+O mínimo da marca é 3 : 1 para elementos gráficos. Âmbar sobre branco dá **1,8 : 1**, abaixo dele: por isso a
+versão clara usa o **anel em tinta** e deixa o âmbar só no quadrado, que fica emoldurado pelo anel escuro.
+O símbolo todo âmbar (`spawn-symbol.svg`, ícone do app e favicon) só atinge o mínimo sobre fundo escuro; sobre
+fundo claro (aba clara do navegador, barra de tarefas clara) fica em 1,8 : 1.
 
 ## Tipografia
 
@@ -85,14 +91,15 @@ Tamanho mínimo em impressão não foi testado.
 ## Uma cor
 
 O símbolo e a logo funcionam em uma cor só:
-- **Preto** `#000000` (ou `#0E1014`) sobre fundos claros.
-- **Branco** `#FFFFFF` sobre fundos escuros e **sobre o violeta** (o símbolo violeta some sobre fundo violeta).
+- **Tinta** `#0E1014` sobre fundos claros e **sobre o âmbar** (o símbolo âmbar some sobre fundo âmbar).
+- **Branco** `#FFFFFF` sobre fundos escuros. **Nunca branco sobre âmbar** (1,82 : 1).
 
 Para gerar a versão de uma cor, troque o `fill` dos paths do SVG por uma única cor. Não aplique contorno.
 
 ## Usos proibidos
 
-- Mudar a cor do símbolo entre os temas, ou usar qualquer cor além das listadas.
+- Mudar a cor do quadrado (é sempre âmbar), trocar a cor do anel fora da regra (âmbar no escuro, tinta no claro)
+  ou usar qualquer cor além das listadas.
 - Aplicar gradiente, sombra, brilho, contorno, bisel ou qualquer efeito.
 - Distorcer, inclinar, girar ou espelhar.
 - Redesenhar o wordmark com outra fonte, trocar para maiúsculas ou mudar o espaçamento.
