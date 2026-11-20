@@ -252,8 +252,12 @@ execução `--auto` é devolvido quando a janela é fechada.
 ## Build de produção
 
 ```bash
-npm run tauri build
+npm run tauri build -- --no-bundle
 ```
+
+Gera só o exe (sem instalador), já com o manifesto de administrador. O perfil de release é
+enxuto (`opt-level = "z"`, LTO, `panic = "abort"`, `strip`), então o exe fica em ~3,4 MB e
+traz o frontend embutido; o BCU é baixado à parte, só quando o desinstalador é usado.
 
 ## Estrutura
 
