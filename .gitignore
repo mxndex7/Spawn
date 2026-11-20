@@ -27,3 +27,7 @@ dist-ssr
 **/tools/bcu/
 BCUninstaller_*.zip
 *.bcul
+
+# Variáveis de ambiente e segredos locais (nunca commitar)
+.env
+.env.*
