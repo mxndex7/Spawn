@@ -280,6 +280,7 @@ src-tauri/
   src/instalador.rs      install_apps: winget -> choco, eventos install-progress / install-log
   src/runner.rs          execução de processos: streaming, timeout, taskkill da árvore
   src/perfil.rs          perfis .spawn.json, save/load_profile, export_winget
+  src/dialogos.rs        diálogos nativos de abrir/salvar (o webview nunca informa caminhos)
   src/uninstall.rs       list_installed_apps, prepare/run/verify_uninstall, proteção, .bcul
   src/bcu.rs             BCU: localização, download com hash, manifesto, list e dry-run do console
   src/bcu-6.3.0.sha256   SHA-256 de cada arquivo do BCU 6.3.0
